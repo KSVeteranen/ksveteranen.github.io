@@ -93,6 +93,21 @@ header{position:absolute;z-index:10;top:.9%;left:2%;opacity:.75;mix-blend-mode:s
 .stage:has(.club-navigation:not([hidden])) .info-link{bottom:calc(2.5% + 52px)}
 .stage:fullscreen .club-navigation{display:none}
 .stage:fullscreen .info-link{bottom:3%}
+
+@media(max-width:620px) and (orientation:portrait){
+  .stage:not(:fullscreen){height:auto;min-height:100svh;display:grid;align-content:center;gap:12px;touch-action:pan-y;padding:116px 12px 18px;box-sizing:border-box}
+  .stage:not(:fullscreen) header{top:12px;left:12px}
+  .stage:not(:fullscreen) .event-logo{width:86px}
+  .stage:not(:fullscreen) .deck{position:relative;inset:auto;width:100%;height:clamp(180px,55vh,440px);height:clamp(180px,55svh,440px)}
+  .stage:not(:fullscreen) .card{left:50%;top:50%;transform:translate(-50%,-50%);width:min(100%,calc(55vh * var(--ratio)),calc(440px * var(--ratio)));height:auto;aspect-ratio:var(--ratio);opacity:1;transition:none;z-index:auto}
+  .stage:not(:fullscreen) .card > img{transform:none;transition:none;object-fit:contain}
+  .stage:not(:fullscreen) .card.mobile-enter{animation:event-photo-in .4s ease-out both}
+  .stage:not(:fullscreen) .info-link,.stage:not(:fullscreen) .club-navigation{position:relative;inset:auto;transform:none;width:100%;margin:0;box-sizing:border-box}
+  .stage:not(:fullscreen) .info-link{order:1}
+  .stage:not(:fullscreen) .club-navigation{order:2;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+}
+@media(prefers-reduced-motion:reduce){.stage:not(:fullscreen) .card.mobile-enter{animation:none}}
+@keyframes event-photo-in{from{opacity:0}to{opacity:1}}
 </style>
 </head>
 <body>
@@ -193,6 +208,7 @@ function schedule() {
   if (playlist.length > 1) timer = setTimeout(advance, intervalMs);
 }
 function advance() {
+  if (singleEventCard()) { stepEventCard(1); return; }
   if (playlist.length < 2 || performance.now() < earliestStep) return;
   earliestStep = performance.now() + transitionMs;
   center++;
@@ -203,13 +219,64 @@ function advance() {
   cards.unshift(card);
   schedule();
 }
-function reset() {
-  center = 0;
-  cards = playlist.length > 1 ? slots.map((_, slot) => makeCard(3-slot,slot)) : playlist.length ? [makeCard(0,3)] : [];
-  deck.textContent = '';
-  cards.forEach(card => deck.appendChild(card));
+
+const eventMobile = window.matchMedia('(max-width:620px) and (orientation:portrait)');
+function singleEventCard() { return eventMobile.matches && !document.fullscreenElement; }
+function renderEventCard(animate) {
+  const prior = deck.lastElementChild;
+  const card = makeCard(center, 3);
+  if (animate && prior) {
+    prior.setAttribute('aria-hidden', 'true');
+    card.classList.add('mobile-enter');
+    deck.replaceChildren(prior, card);
+  } else deck.replaceChildren(card);
+}
+function rebuildEventDeck() {
+  deck.replaceChildren();
+  cards = [];
+  if (!playlist.length) return;
+  if (singleEventCard()) renderEventCard(false);
+  else {
+    cards = playlist.length > 1
+      ? slots.map((_, slot) => makeCard(center + 3 - slot, slot))
+      : [makeCard(center, 3)];
+    deck.append(...cards);
+  }
   schedule();
 }
+function reset() {
+  center = 0;
+  rebuildEventDeck();
+}
+function stepEventCard(direction) {
+  if (playlist.length < 2) return;
+  center += direction;
+  renderEventCard(true);
+  schedule();
+}
+eventMobile.addEventListener('change', rebuildEventDeck);
+document.addEventListener('fullscreenchange', () => {
+  if (eventMobile.matches) rebuildEventDeck();
+});
+const eventStage = deck.closest('.stage');
+let eventSwipe;
+eventStage.addEventListener('pointerdown', event => {
+  if (singleEventCard() && event.isPrimary && event.pointerType !== 'mouse'
+    && event.clientY >= deck.getBoundingClientRect().top
+    && event.clientY <= deck.getBoundingClientRect().bottom) {
+    eventSwipe = {id:event.pointerId, x:event.clientX, y:event.clientY};
+  }
+});
+eventStage.addEventListener('pointerup', event => {
+  if (eventSwipe?.id !== event.pointerId) return;
+  const dx = event.clientX - eventSwipe.x;
+  const dy = event.clientY - eventSwipe.y;
+  eventSwipe = null;
+  if (singleEventCard() && Math.abs(dx) >= 35 && Math.abs(dx) > Math.abs(dy)) {
+    stepEventCard(dx < 0 ? 1 : -1);
+  }
+});
+eventStage.addEventListener('pointercancel', () => { eventSwipe = null; });
 function rebuildPlaylist() {
   if (!sponsors.length || !photos.length) {
     playlist = photos.length ? photos : sponsors;
