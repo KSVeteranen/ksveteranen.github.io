@@ -72,6 +72,20 @@ section p{color:#f0dfda}
 .club-navigation a{display:flex;align-items:center;justify-content:center;text-align:center;min-height:44px;padding:5px 7px;border:1px solid #bd8e317d;border-radius:9px;background:#211519;color:#ffda83;text-decoration:none;font:700 clamp(.72rem,1.4vw,.9rem) system-ui,sans-serif}
 .club-navigation a:hover,.club-navigation a:focus-visible{background:#ffda83;color:#241519}
 @media(max-width:480px){.club-navigation{gap:4px}.club-navigation a{padding:5px 3px}}
+
+@media(max-width:620px){
+  main{width:calc(100% - 24px);padding:14px 0 24px}
+  .info-nav{gap:8px;margin-bottom:12px}
+  .info-nav .language{gap:4px}
+  .language button{min-width:44px;min-height:44px}
+  .hero{gap:10px}
+  .hero .logo{width:100px}
+  .hero-copy p:not(.date):not(.slogan){max-width:100%}
+  .grid,.contact{gap:10px}
+  .actions{display:grid;grid-template-columns:minmax(0,1fr)}
+  .action{width:100%;text-align:center;max-width:100%}
+  .club-navigation{width:100%;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+}
 </style>
 </head>
 <body>
