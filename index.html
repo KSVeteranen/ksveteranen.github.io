@@ -18,7 +18,9 @@ a{color:#ffda83} button{font:inherit}
 .header{display:grid;grid-template-columns:1fr minmax(0,700px) 1fr;grid-template-areas:"brand matches draft";align-items:end;gap:14px;margin-bottom:14px}
 .brand{grid-area:brand;justify-self:start;display:inline-flex;align-items:center;gap:14px;text-decoration:none;color:#fff;font-size:clamp(.93rem,2vw,1.3rem);font-weight:750}
 .brand-logo{display:block;width:clamp(121px,14vw,184px);height:auto;opacity:.86}
-.draft{grid-area:draft;justify-self:end;align-self:start;font-size:.77rem;letter-spacing:.07em;color:#ffda83}
+.header-facebook{grid-area:draft;justify-self:end;align-self:start;display:inline-flex;align-items:center;gap:.45rem;color:#ffda83;font-size:.8rem;text-decoration:none}
+.header-facebook:hover,.header-facebook:focus-visible{text-decoration:underline}
+.header-facebook-icon{display:inline-grid;place-items:center;flex:none;width:1.35rem;height:1.35rem;border-radius:50%;background:#0866ff;color:#fff;font:bold 1.15rem/1 Arial,sans-serif}
 main{min-width:0}
 [hidden]{display:none!important}
 .matches{grid-area:matches;width:100%;margin:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px}
@@ -108,7 +110,7 @@ h1{font:700 italic clamp(28px,5vw,55px)/1.07 Georgia,serif;margin:0 0 16px}
 <article class="match"><h2>Laatste wedstrijd</h2><time id="last-date"></time><p class="teams" id="last-teams"></p></article>
 <article class="match next"><h2>Volgende wedstrijd</h2><time id="next-date"></time><p class="teams" id="next-teams"></p></article>
 </div>
-<span class="draft">Voorbeeldsite</span></header>
+<a class="header-facebook" href="https://www.facebook.com/groups/80547676456"><span class="header-facebook-icon" aria-hidden="true">f</span>Je vindt ons ook op Facebook</a></header>
 <main>
 <section id="home" aria-label="Home">
 <div class="gallery" aria-label="Fotocarrousel"><div class="deck"></div>
