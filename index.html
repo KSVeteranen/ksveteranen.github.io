@@ -102,7 +102,7 @@ h1{font:700 italic clamp(28px,5vw,55px)/1.07 Georgia,serif;margin:0 0 16px}
 .team-photo figcaption{font-size:.84rem;color:#e3cbad;margin-top:6px}
 .venue{border-top:1px solid #ffffff25;margin-top:22px;padding-top:18px}
 @media(max-width:640px){.history-entry{grid-template-columns:1fr}.history-entry:nth-of-type(even) img,.history-entry:nth-of-type(even) div{grid-column:auto;grid-row:auto}}
-.fixture-report{margin-top:.45rem}.fixture-report summary{cursor:pointer;color:#ffda83}.fixture-report strong{display:block;margin-top:.5rem}.fixture-report p{white-space:pre-wrap;overflow-wrap:anywhere;margin:.35rem 0 0}#calendar-status:empty,#reports-status:empty{display:none}
+.fixture-report{margin-top:.45rem}.fixture-report summary{cursor:pointer;color:#ffda83}.fixture-report > strong{display:block;margin-top:.5rem}.fixture-report p{white-space:pre-wrap;overflow-wrap:anywhere;margin:.35rem 0 0}#calendar-status:empty,#reports-status:empty{display:none}
 </style>
 </head>
 <body>
@@ -216,7 +216,7 @@ function renderMatchCard(prefix, fixture, emptyText) {
 function renderCalendar(fixtures, reports) {
   const table = document.getElementById('fixture-list');
   table.replaceChildren();
-  for (const fixture of fixtures) {
+  for (const fixture of [...fixtures].reverse()) {
     const row = table.insertRow();
     row.insertCell().textContent = fixture.date + (fixture.key ? ' ' + fixture.key.slice(0, 4) : '');
     const match = row.insertCell();
@@ -235,7 +235,15 @@ function renderCalendar(fixtures, reports) {
       details.append(title);
     }
     const body = document.createElement('p');
-    body.textContent = report.body;
+    report.body.split(/\*\*([^*\r\n]+)\*\*/).forEach((part, index) => {
+      if (index % 2 === 0) {
+        body.append(part);
+      } else {
+        const bold = document.createElement('strong');
+        bold.textContent = part;
+        body.append(bold);
+      }
+    });
     details.append(body);
     match.append(details);
   }
