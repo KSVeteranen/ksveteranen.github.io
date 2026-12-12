@@ -1,0 +1,24 @@
+---
+layout: null
+image_root: ""
+folders: "foto"
+---
+{
+{%- assign folders = page.folders | split: "," -%}
+{%- assign extensions = ".avif,.bmp,.gif,.ico,.jpeg,.jpg,.png,.svg,.webp" | split: "," -%}
+{%- assign files = site.static_files | sort: "path" -%}
+{%- for folder in folders -%}
+  {{ folder | jsonify }}: [
+    {%- assign prefix = folder | prepend: page.image_root | prepend: "/" | append: "/" -%}
+    {%- assign separator = "" -%}
+    {%- for file in files -%}
+      {%- assign directory = file.path | slice: 0, prefix.size -%}
+      {%- assign extension = file.extname | downcase -%}
+      {%- if directory == prefix and extensions contains extension -%}
+        {{ separator }}{{ file.path | remove_first: "/" | jsonify }}
+        {%- assign separator = "," -%}
+      {%- endif -%}
+    {%- endfor -%}
+  ]{% unless forloop.last %},{% endunless %}
+{%- endfor -%}
+}
