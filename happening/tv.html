@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="nl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Happening 2027 · Tv-weergave</title>
+<style>
+html,body{height:100%;margin:0;background:#110d10;color:#ffda83;font:18px Arial,sans-serif}
+body{background:radial-gradient(ellipse at 75% 38%,#361313,#110d10 70%)}
+header{position:absolute;top:3%;left:4%;font-weight:bold}
+#screen{position:absolute;top:52%;left:50%;width:92%;height:83%;transform:translate(-50%,-50%);text-align:center}
+#screen:before{content:"";height:100%;display:inline-block;vertical-align:middle}
+#screen img{max-width:98%;max-height:98%;vertical-align:middle;border:2px solid #b12826;border-radius:12px;box-shadow:0 0 0 1px #ffcc00}
+#status{position:absolute;left:4%;right:4%;top:46%;text-align:center}
+</style></head><body>
+<header>Happening 2027</header><div id="screen"></div><p id="status" role="status">Even geduld...</p>
+<script src="beelden.js"></script>
+<script>
+(function () {
+  var screen = document.getElementById('screen');
+  var status = document.getElementById('status');
+  var playlist = [], index = 0, failures = 0;
+  function showNext() {
+    var entry = playlist[index];
+    index = (index + 1) % playlist.length;
+    var picture = new Image();
+    var timeout = setTimeout(failed, 12000);
+    function failed() {
+      clearTimeout(timeout);
+      picture.onload = picture.onerror = null;
+      failures += 1;
+      if (failures < playlist.length) setTimeout(showNext, 0);
+      else {
+        status.textContent = 'Geen beelden geladen. Vernieuw de pagina om opnieuw te proberen.';
+        status.style.display = '';
+      }
+    }
+    picture.onload = function () {
+      clearTimeout(timeout);
+      failures = 0;
+      if (screen.firstChild) screen.replaceChild(picture, screen.firstChild);
+      else screen.appendChild(picture);
+      status.style.display = 'none';
+      if (playlist.length > 1) setTimeout(showNext, 6100);
+    };
+    picture.onerror = failed;
+    picture.alt = 'Happening 2027';
+    picture.src = entry;
+  }
+  function start(list) {
+    var photos = list.foto || [], logos = list.logos || [];
+    if (!photos.length || !logos.length) playlist = photos.concat(logos);
+    else {
+      var groups = Math.max(logos.length, Math.ceil(photos.length / 10));
+      for (var group = 0; group < groups; group += 1) {
+        for (var offset = 0; offset < 10; offset += 1) {
+          playlist.push(photos[(group * 10 + offset) % photos.length]);
+        }
+        playlist.push(logos[group % logos.length]);
+      }
+    }
+    if (playlist.length) showNext();
+    else status.textContent = 'Geen beeldenlijst gevonden.';
+  }
+  function fallback() {
+    start(window.happeningBeelden || {});
+  }
+  var request = new XMLHttpRequest();
+  request.open('GET', 'beelden-online.json', true);
+  request.timeout = 8000;
+  request.onload = function () {
+    if (request.status !== 200) { fallback(); return; }
+    try {
+      var list = JSON.parse(request.responseText);
+      function encode(path) {
+        return path.split('/').map(encodeURIComponent).join('/');
+      }
+      var online = {foto:list.foto.map(encode),logos:list.logos.map(encode)};
+      if (online.foto.length || online.logos.length) start(online);
+      else fallback();
+    } catch (error) { fallback(); }
+  };
+  request.onerror = request.ontimeout = fallback;
+  try { request.send(); } catch (error) { fallback(); }
+}());
+</script></body></html>
