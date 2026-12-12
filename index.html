@@ -144,6 +144,19 @@ h1{font:700 italic clamp(28px,5vw,55px)/1.07 Georgia,serif;margin:0 0 16px}
   .gallery .card.mobile-enter{animation:mobile-photo-in .4s ease-out both}
   @keyframes mobile-photo-in{from{opacity:0}to{opacity:1}}
 }
+
+@media(max-width:620px){
+  .subpage .return{display:inline-flex;align-items:center;min-height:44px;margin-bottom:8px}
+  .subpage .panel{padding:16px}
+  .subpage h1{font-size:clamp(1.45rem,6vw,1.9rem);line-height:1.15}
+  .history-entry{grid-template-columns:1fr;gap:12px;padding:18px 0}
+  .history-entry img,.team-photo img{border-radius:11px}
+  .history-entry p,.archive-copy p{line-height:1.6}
+  #contact a[href^="mailto:"],#contact a[href^="tel:"]{display:inline-flex;align-items:center;min-height:44px;max-width:100%;overflow-wrap:anywhere}
+  #contact .cta{display:grid;place-items:center;min-height:44px;margin-right:0}
+  .archive-entry summary{min-height:44px;overflow-wrap:anywhere}
+  .archive-date{display:block;margin:.2rem 0 0 1rem}
+}
 </style>
 </head>
 <body>
