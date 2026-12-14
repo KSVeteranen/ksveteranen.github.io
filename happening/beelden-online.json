@@ -12,7 +12,7 @@ folders: "foto,logos"
     {%- assign prefix = folder | prepend: page.image_root | prepend: "/" | append: "/" -%}
     {%- assign separator = "" -%}
     {%- for file in files -%}
-      {%- assign directory = file.path | slice: 0, prefix.size -%}
+      {%- assign directory = file.path | slice: 0, prefix.size | downcase -%}
       {%- assign extension = file.extname | downcase -%}
       {%- if directory == prefix and extensions contains extension -%}
         {{ separator }}{{ file.path | remove_first: "/" | remove_first: page.image_root | jsonify }}
