@@ -407,7 +407,7 @@ async function loadSheet(url, expectedHeaders) {
 }
 
 
-const MEMBERS_URL = '';
+const MEMBERS_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vR_NDhn4X9zL6bla7bTX11hfBRebVGR17dSmbquOz5-h0wQN_iSWru7FueZbasnb9BOTJEKdZT9Weip/pub?gid=2091727420&single=true&output=csv";
 const memberPhotos = [
   "Geïllustreerd veteranenportret in rood-wit-gouden tenue.png",
   "Glimlachende veteraan in clubtenue.png",
@@ -419,8 +419,8 @@ function renderMembers(profiles = new Map()) {
   const grid = document.getElementById('member-grid');
   grid.replaceChildren();
   memberPhotos.forEach((file, index) => {
-    const [name, role, position, extra] = profiles.get(file) || [];
-    const fields = [['Functie', role], ['Positie', position], ['Extra', extra]].filter(([, value]) => value);
+    const [name, nickname, role, position, extra] = profiles.get(file) || [];
+    const fields = [['Bijnaam', nickname], ['Functie', role], ['Positie', position], ['Extra', extra]].filter(([, value]) => value);
     const card = document.createElement(fields.length ? 'details' : 'article');
     card.className = 'member-card';
     const face = document.createElement(fields.length ? 'summary' : 'div');
@@ -451,7 +451,7 @@ function renderMembers(profiles = new Map()) {
 
 renderMembers();
 if (MEMBERS_URL) {
-  loadSheet(MEMBERS_URL, ['Foto', 'Naam', 'Functie', 'Positie', 'Extra']).then(rows => {
+  loadSheet(MEMBERS_URL, ['Foto', 'Naam', 'Bijnaam', 'Functie', 'Positie', 'Extra']).then(rows => {
     renderMembers(new Map(rows.filter(row => row[0]?.trim()).map(row =>
       [row[0].trim(), row.slice(1).map(value => value.trim())])));
   }).catch(() => {
