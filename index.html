@@ -396,10 +396,14 @@ function parseCsv(csv) {
   return rows;
 }
 
-async function loadSheet(url, expectedHeaders) {
+async function loadCsv(url) {
   const response = await fetch(url);
   if (!response.ok) throw new Error('Google Sheets is niet bereikbaar');
-  const [headers, ...rows] = parseCsv(await response.text());
+  return parseCsv(await response.text());
+}
+
+async function loadSheet(url, expectedHeaders) {
+  const [headers, ...rows] = await loadCsv(url);
   if (!headers || !expectedHeaders.every((name, index) => headers[index]?.trim() === name)) {
     throw new Error('Onverwachte kolommen in Google Sheets');
   }
@@ -408,24 +412,16 @@ async function loadSheet(url, expectedHeaders) {
 
 
 const MEMBERS_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vR_NDhn4X9zL6bla7bTX11hfBRebVGR17dSmbquOz5-h0wQN_iSWru7FueZbasnb9BOTJEKdZT9Weip/pub?gid=2091727420&single=true&output=csv";
-const memberPhotos = [
-  "Geïllustreerd veteranenportret in rood-wit-gouden tenue.png",
-  "Glimlachende veteraan in clubtenue.png",
-  "Grafisch portret met rood-wit-geel shirt.png",
-  "Lachende zilvergrijze veteraan in sportposter-stijl.png"
-];
-
-function renderMembers(profiles = new Map()) {
+function renderMembers(profiles) {
   const grid = document.getElementById('member-grid');
   grid.replaceChildren();
-  memberPhotos.forEach((file, index) => {
-    const [name, nickname, role, position, extra] = profiles.get(file) || [];
-    const fields = [['Bijnaam', nickname], ['Functie', role], ['Positie', position], ['Extra', extra]].filter(([, value]) => value);
+  profiles.forEach(({file, name, fields}, index) => {
     const card = document.createElement(fields.length ? 'details' : 'article');
     card.className = 'member-card';
     const face = document.createElement(fields.length ? 'summary' : 'div');
     const photo = document.createElement('img');
-    photo.src = 'Leden/' + encodeURIComponent(file);
+    const photoFile = file === 'Hauben Willy.png' ? 'HaubenWilly.png' : file;
+    photo.src = 'Leden/' + encodeURIComponent(photoFile);
     photo.alt = '';
     photo.loading = 'lazy';
     const label = document.createElement('span');
@@ -449,15 +445,29 @@ function renderMembers(profiles = new Map()) {
   });
 }
 
-renderMembers();
-if (MEMBERS_URL) {
-  loadSheet(MEMBERS_URL, ['Foto', 'Naam', 'Bijnaam', 'Functie', 'Positie', 'Extra']).then(rows => {
-    renderMembers(new Map(rows.filter(row => row[0]?.trim()).map(row =>
-      [row[0].trim(), row.slice(1).map(value => value.trim())])));
-  }).catch(() => {
-    document.getElementById('member-status').textContent = 'De profielgegevens zijn tijdelijk niet beschikbaar.';
-  });
+async function loadMembers() {
+  const status = document.getElementById('member-status');
+  try {
+    const [headers, ...rows] = await loadCsv(MEMBERS_URL);
+    const columns = (headers || []).map(header => header.trim().toLowerCase());
+    const photoIndex = columns.indexOf('foto');
+    if (photoIndex < 0 || !columns.includes('naam')) throw new Error('Profielkolommen ontbreken');
+    const profiles = [];
+    for (const row of rows) {
+      const file = row[photoIndex]?.trim();
+      if (!file || !/^[^/\\]+\.(?:png|jpe?g|webp|avif)$/i.test(file)) continue;
+      const value = label => row[columns.indexOf(label.toLowerCase())]?.trim();
+      const fields = ['Bijnaam', 'Functie', 'Positie', 'Lid sinds', 'Extra']
+        .map(label => [label, value(label)]).filter(([, detail]) => detail);
+      profiles.push({file, name: value('Naam'), fields});
+    }
+    renderMembers(profiles);
+    if (!profiles.length) status.textContent = 'Er zijn nog geen spelersportretten.';
+  } catch {
+    status.textContent = 'De profielgegevens zijn tijdelijk niet beschikbaar.';
+  }
 }
+loadMembers();
 
 function readFixture([id, date, time, home, away, homeGoals = '', awayGoals = '']) {
   if (!id?.trim() || !home?.trim() || !away?.trim()) return null;
