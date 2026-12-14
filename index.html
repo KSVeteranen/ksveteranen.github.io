@@ -461,6 +461,7 @@ async function loadMembers() {
         .map(label => [label, value(label)]).filter(([, detail]) => detail);
       profiles.push({file, name: value('Naam'), fields});
     }
+    profiles.sort((a, b) => a.file.localeCompare(b.file, 'nl-BE', {sensitivity:'base'}));
     renderMembers(profiles);
     if (!profiles.length) status.textContent = 'Er zijn nog geen spelersportretten.';
   } catch {
