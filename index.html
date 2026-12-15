@@ -174,6 +174,7 @@ h1{font:700 italic clamp(28px,5vw,55px)/1.07 Georgia,serif;margin:0 0 16px}
 .member-grid + p:empty,#member-status:empty{display:none}
 .last-report:not([hidden]){display:inline-block;margin-top:.4rem;color:#ffda83;font-size:.85rem}
 .fixture-report{scroll-margin-top:16px}
+.visit-count{margin:.65rem auto 0;padding:.24rem .55rem;width:max-content;border:1px solid #bd8e3160;border-radius:6px;color:#ffda83;background:#211519;font-size:.8rem;font-variant-numeric:tabular-nums}
 </style>
 </head>
 <body>
@@ -193,6 +194,7 @@ h1{font:700 italic clamp(28px,5vw,55px)/1.07 Georgia,serif;margin:0 0 16px}
 <div class="welcome">
 <h1>Welkom bij Krom &amp; Stijf Veteranen</h1>
 <p>De plezantste club van Limburg en omstreken</p>
+<div class="visit-count" id="visit-count" aria-label="Aantal bezoeken" hidden></div>
 </div>
 </section>
 <section class="subpage" id="kalender" hidden><a class="return" href="#home">← Home</a><article class="panel"><h1>Kalender &amp; uitslagen</h1><p id="calendar-status" role="status"></p><table class="games" role="table"><thead role="rowgroup"><tr role="row"><th role="columnheader" scope="col">Datum</th><th role="columnheader" scope="col">Wedstrijd</th><th role="columnheader" scope="col">Uitslag</th></tr></thead><tbody id="fixture-list" role="rowgroup"></tbody></table><p id="reports-status" role="status"></p><p><a href="#archief">Bekijk het verslagenarchief</a></p></article></section>
@@ -771,5 +773,6 @@ loadClubPhotos().then(photos => Promise.all(photos.slice(0,20).map(src => new Pr
   rebuildGallery();
 });
 </script>
+<script src="bezoekersteller.js" defer></script>
 </body></html>
 
