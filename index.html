@@ -434,6 +434,7 @@ function renderMembers(profiles) {
     face.append(photo, label);
     card.append(face);
     if (fields.length) {
+      card.setAttribute('name', 'spelersprofielen');
       const info = document.createElement('dl');
       info.className = 'member-info';
       for (const [title, value] of fields) {
