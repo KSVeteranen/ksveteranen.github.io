@@ -461,7 +461,8 @@ async function loadMembers() {
       const file = row[photoIndex]?.trim();
       if (!file || !/^[^/\\]+\.(?:png|jpe?g|webp|avif)$/i.test(file)) continue;
       const value = label => row[columns.indexOf(label.toLowerCase())]?.trim();
-      const fields = ['Bijnaam', 'Functie', 'Positie', 'Lid sinds', 'Extra']
+      const fields = ['Bijnaam', 'Geboren', 'Functie', 'Positie', 'Lid sinds',
+        'Favoriete club', 'Lijfspreuk', 'Weetje', 'Extra']
         .map(label => [label, value(label)]).filter(([, detail]) => detail);
       profiles.push({file, name: value('Naam'), fields});
     }
