@@ -167,6 +167,11 @@ h1{font:700 italic clamp(28px,5vw,55px)/1.07 Georgia,serif;margin:0 0 16px}
 .member-card summary .member-name::after{content:"＋";float:right;margin-left:5px}
 .member-card[open] summary .member-name::after{content:"−"}
 .member-card summary:focus-visible{outline:2px solid #ffda83;outline-offset:-3px}
+
+.member-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:2px;padding:10px 5px 12px;border-top:1px solid #bd8e3140;text-align:center}
+.member-stat{display:flex;flex-direction:column;min-width:0;gap:2px;color:#e3cbad;font-size:clamp(.65rem,1.3vw,.78rem);line-height:1.2}
+.member-stat strong{font-size:clamp(1.05rem,2.4vw,1.45rem);color:#ffda83;font-variant-numeric:tabular-nums}
+@media(max-width:550px){.member-stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 4px}.member-stat{font-size:.75rem}}
 .member-info{margin:0;padding:0 12px 12px;overflow-wrap:anywhere}
 .member-info dt{font-weight:700;margin-top:.45rem}
 .member-info dd{margin:0;white-space:pre-wrap}
@@ -416,10 +421,50 @@ async function loadSheet(url, expectedHeaders) {
 
 
 const MEMBERS_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vR_NDhn4X9zL6bla7bTX11hfBRebVGR17dSmbquOz5-h0wQN_iSWru7FueZbasnb9BOTJEKdZT9Weip/pub?gid=2091727420&single=true&output=csv";
-function renderMembers(profiles) {
+
+const STATS_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vR_NDhn4X9zL6bla7bTX11hfBRebVGR17dSmbquOz5-h0wQN_iSWru7FueZbasnb9BOTJEKdZT9Weip/pub?gid=61158764&single=true&output=csv";
+const emptyMemberStats = () => ({played:0, goals:0, assists:0, supporters:0});
+function statsHeader(value) {
+  return String(value || '').trim().toLowerCase().replace(/[^a-z0-9]/g, '');
+}
+function calculateMemberStats(csvRows) {
+  const [headers, ...rows] = csvRows;
+  const columns = (headers || []).map(statsHeader);
+  const index = (...names) => names.map(name => columns.indexOf(name)).find(i => i >= 0) ?? -1;
+  const match = index('wedstrijdid'), player = index('spelersid','spelerid'),
+    played = index('aanwezig','gespeeld'), supporters = index('toogploeg'),
+    assists = index('assists','assits'), goals = index('doelpunten','goals');
+  if ([match,player,played,supporters,assists,goals].some(i => i < 0)) throw new Error('Statistiekkolommen ontbreken');
+  const count = value => { const n = Number(String(value ?? '').trim()); return Number.isSafeInteger(n) && n > 0 ? n : 0; };
+  const perMatch = new Map();
+  for (const row of rows) {
+    const id = String(row[player] || '').trim().toLowerCase();
+    const matchId = String(row[match] || '').trim();
+    if (!id || !matchId) continue;
+    const key = JSON.stringify([id, matchId]);
+    const entry = perMatch.get(key) || {id, ...emptyMemberStats()};
+    entry.played = Math.max(entry.played, Number(count(row[played]) > 0));
+    entry.supporters = Math.max(entry.supporters, Number(count(row[supporters]) > 0));
+    entry.goals = Math.max(entry.goals, count(row[goals]));
+    entry.assists = Math.max(entry.assists, count(row[assists]));
+    perMatch.set(key, entry);
+  }
+  const totals = new Map();
+  for (const entry of perMatch.values()) {
+    const total = totals.get(entry.id) || emptyMemberStats();
+    total.played += entry.played;
+    total.goals += entry.goals;
+    total.assists += entry.assists;
+    total.supporters += entry.supporters;
+    totals.set(entry.id, total);
+  }
+  return totals;
+}
+
+function renderMembers(profiles, totals) {
   const grid = document.getElementById('member-grid');
   grid.replaceChildren();
-  profiles.forEach(({file, name, fields}, index) => {
+  profiles.forEach(({file, name, fields, id}, index) => {
     const card = document.createElement(fields.length ? 'details' : 'article');
     card.className = 'member-card';
     const face = document.createElement(fields.length ? 'summary' : 'div');
@@ -431,7 +476,20 @@ function renderMembers(profiles) {
     const label = document.createElement('span');
     label.className = 'member-name';
     label.textContent = name || 'Portret ' + (index + 1);
-    face.append(photo, label);
+    const stats = document.createElement('span');
+    stats.className = 'member-stats';
+    const values = totals && id ? (totals.get(id) || emptyMemberStats()) : null;
+    for (const [title, key] of [['Gespeeld','played'], ['Goals','goals'], ['Assists','assists'], ['Toogploeg','supporters']]) {
+      const item = document.createElement('span');
+      item.className = 'member-stat';
+      const number = document.createElement('strong');
+      number.textContent = values ? String(values[key]) : '–';
+      const caption = document.createElement('span');
+      caption.textContent = title;
+      item.append(number, caption);
+      stats.append(item);
+    }
+    face.append(photo, label, stats);
     card.append(face);
     if (fields.length) {
       card.setAttribute('name', 'spelersprofielen');
@@ -453,23 +511,31 @@ function renderMembers(profiles) {
 async function loadMembers() {
   const status = document.getElementById('member-status');
   try {
-    const [headers, ...rows] = await loadCsv(MEMBERS_URL);
+    const [[headers, ...rows], totals] = await Promise.all([
+      loadCsv(MEMBERS_URL),
+      loadCsv(STATS_URL).then(calculateMemberStats).catch(() => null)
+    ]);
     const columns = (headers || []).map(header => header.trim().toLowerCase());
     const photoIndex = columns.indexOf('foto');
     if (photoIndex < 0 || !columns.includes('naam')) throw new Error('Profielkolommen ontbreken');
     const profiles = [];
     for (const row of rows) {
-      const file = row[photoIndex]?.trim();
+      let file = row[photoIndex]?.trim();
+      if (file === 'Steegen Charel') file = 'Steegen Charel.png';
+      if (file === 'Vanistendael Noel,png') file = 'Vanistendael Noel.png';
       if (!file || !/^[^/\\]+\.(?:png|jpe?g|webp|avif)$/i.test(file)) continue;
       const value = label => row[columns.indexOf(label.toLowerCase())]?.trim();
       const fields = ['Bijnaam', 'Geboren', 'Functie', 'Positie', 'Lid sinds',
         'Favoriete club', 'Lijfspreuk', 'Weetje', 'Extra']
         .map(label => [label, value(label)]).filter(([, detail]) => detail);
-      profiles.push({file, name: value('Naam'), fields});
+      const idIndex = columns.findIndex(column => ['spelersid','spelerid'].includes(statsHeader(column)));
+      const id = (row[idIndex] || '').trim().toLowerCase();
+      profiles.push({file, name: value('Naam'), fields, id});
     }
     profiles.sort((a, b) => a.file.localeCompare(b.file, 'nl-BE', {sensitivity:'base'}));
-    renderMembers(profiles);
+    renderMembers(profiles, totals);
     if (!profiles.length) status.textContent = 'Er zijn nog geen spelersportretten.';
+    else if (!totals) status.textContent = 'De spelersstatistieken zijn tijdelijk niet beschikbaar.';
   } catch {
     status.textContent = 'De profielgegevens zijn tijdelijk niet beschikbaar.';
   }
