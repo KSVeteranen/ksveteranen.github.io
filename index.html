@@ -892,10 +892,6 @@ async function loadSeasonStats() {
         person.append(img);
       } else person.append(fallback());
       const name = makeFixtureStatsElement('div','season-name',data.name);
-      if (!data.guest) {
-        const activity = data.activity === 'active' ? 'Actief' : data.activity === 'inactive' ? 'Niet actief' : 'Activiteit onbekend';
-        name.append(makeFixtureStatsElement('span','season-activity ' + data.activity,activity));
-      }
       person.append(name);
       cell.append(person);
       for (const metric of ['played','goals','assists','supporters']) row.insertCell().textContent = String(data[metric]);
