@@ -84,6 +84,7 @@ h1{font:700 italic clamp(28px,5vw,55px)/1.07 Georgia,serif;margin:0 0 16px}
 .return{display:inline-block;margin-bottom:12px}
 .games{width:100%;border-collapse:collapse;text-align:left}
 .games th,.games td{padding:9px 5px;border-bottom:1px solid #ffffff2b}
+.games td{vertical-align:top}
 .footer{margin:14px 0 0;text-align:center;color:#cfbaa4;font-size:.78rem}
 @media(min-width:761px){.header{grid-template-columns:minmax(125px,1fr) minmax(0,820px) minmax(125px,1fr)}}
 @media(max-width:760px){.header{grid-template-columns:1fr auto;grid-template-areas:"brand draft" "matches matches";align-items:center}.brand-logo{width:121px}}
@@ -134,7 +135,7 @@ h1{font:700 italic clamp(28px,5vw,55px)/1.07 Georgia,serif;margin:0 0 16px}
   .subpage{margin-top:12px}
   .games,.games tbody{display:block}
   .games thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
-  .games tr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;padding:12px;margin:0 0 8px;border:1px solid #ffffff25;border-radius:10px;background:#23171b}
+  .games tr{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:start;gap:4px 10px;padding:12px;margin:0 0 8px;border:1px solid #ffffff25;border-radius:10px;background:#23171b}
   .games td{padding:0;border:0;min-width:0;overflow-wrap:anywhere}
   .games td:first-child{grid-column:1/-1;color:#ffda83;font-size:.85rem}
   .games td:nth-child(3){font-weight:700;white-space:nowrap}
