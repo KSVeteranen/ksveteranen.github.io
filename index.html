@@ -222,12 +222,16 @@ h1{font:700 italic clamp(28px,5vw,55px)/1.07 Georgia,serif;margin:0 0 16px}
 .fixture-stats-panel{background:#22171b;border:1px solid #bd8e3140;border-radius:10px;padding:14px;color:#f9f3ea}
 .fixture-stats-panel h3{margin:0 0 8px;color:#ffda83;font-size:1rem}
 .fixture-stats-panel h3:not(:first-child){margin-top:14px}
-.fixture-stats-grid{display:grid;gap:0}
+.fixture-stats-grid{display:grid;gap:0;max-width:560px}
 .fixture-stats-line{display:grid;grid-template-columns:minmax(0,1fr) minmax(52px,70px) minmax(52px,70px);gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid #ffffff18;font-variant-numeric:tabular-nums}
-.fixture-stats-line span:nth-child(n+2){text-align:center}
+.fixture-stats-line > span{text-align:left;min-width:0}
+.fixture-person{display:flex;align-items:center;gap:8px;min-width:0;text-align:left;overflow-wrap:anywhere}
+.fixture-thumb{display:block;width:32px;height:32px;flex:0 0 32px;object-fit:cover;object-position:center top;border:1px solid #bd8e3150;border-radius:6px;background:#302126}
+.fixture-thumb-fallback{display:grid;place-items:center;color:#ffda83;font-size:.7rem;font-weight:700}
+@media(max-width:620px){.fixture-thumb{width:26px;height:26px;flex-basis:26px}.fixture-person{gap:6px}}
 .fixture-stats-heading{color:#ffda83;font-size:.82rem;font-weight:700}
 .fixture-stats-note{margin:0;color:#e3cbad;font-size:.9rem}
-.fixture-supporters{margin:0;padding-left:1.2rem;display:grid;grid-template-columns:1fr;gap:3px}
+.fixture-supporters{margin:0;padding:0;list-style:none;display:grid;grid-template-columns:1fr;gap:7px}
 @media(max-width:620px){
   .games tr.fixture-stats-row{display:block;padding:0;margin:-3px 0 12px;border:0;background:transparent}
   .games .fixture-stats-row td{display:block;font-size:.9rem;color:inherit}
@@ -695,12 +699,33 @@ function makeFixtureStatsElement(tag, className, value) {
 
 async function renderFixtureStats(panel, matchId) {
   panel.replaceChildren(makeFixtureStatsElement('p', 'fixture-stats-note', 'Statistieken worden ingeladen…'));
-  const [entries, names] = await Promise.all([matchEntriesPromise, memberNamesPromise]);
-  if (!entries || !names) {
+  const [entries, directory] = await Promise.all([matchEntriesPromise, memberDirectoryPromise]);
+  if (!entries || !directory) {
     panel.replaceChildren(makeFixtureStatsElement('p', 'fixture-stats-note', 'De statistieken zijn tijdelijk niet beschikbaar.'));
     return;
   }
-  const name = entry => entry.guestName || names.get(entry.id) || 'Onbekend ID: ' + entry.id;
+  const name = entry => entry.guestName || directory.get(entry.id)?.name || 'Onbekend ID: ' + entry.id;
+  const person = entry => {
+    const label = name(entry);
+    const wrapper = makeFixtureStatsElement('span','fixture-person');
+    const file = directory.get(entry.id)?.file;
+    const fallback = () => {
+      const initials = label.trim().split(/\s+/).slice(0,2).map(part=>part.charAt(0).toUpperCase()).join('');
+      const icon = makeFixtureStatsElement('span','fixture-thumb fixture-thumb-fallback',initials);
+      icon.setAttribute('aria-hidden','true');
+      return icon;
+    };
+    if (file) {
+      const img = makeFixtureStatsElement('img','fixture-thumb');
+      img.alt = '';
+      img.loading = 'lazy';
+      img.src = 'Leden/' + encodeURIComponent(file);
+      img.addEventListener('error',()=>img.replaceWith(fallback()),{once:true});
+      wrapper.append(img);
+    } else wrapper.append(fallback());
+    wrapper.append(makeFixtureStatsElement('span','',label));
+    return wrapper;
+  };
   const records = entries.filter(entry => entry.matchId === matchId)
     .sort((a,b) => name(a).localeCompare(name(b), 'nl-BE', {sensitivity:'base'}));
   const players = records.filter(entry => entry.played || entry.goals || entry.assists);
@@ -719,20 +744,26 @@ async function renderFixtureStats(panel, matchId) {
       const row = makeFixtureStatsElement('div', 'fixture-stats-line' + (heading ? ' fixture-stats-heading' : ''));
       row.setAttribute('role','row');
       for (const value of cells) {
-        const cell = makeFixtureStatsElement('span', '', value);
+        const cell = makeFixtureStatsElement('span', '');
+        if (typeof value === 'string') cell.textContent = value;
+        else cell.append(value);
         cell.setAttribute('role', heading ? 'columnheader' : 'cell');
         row.append(cell);
       }
       grid.append(row);
     };
     addRow(['Speler', 'Goals', 'Assists'], true);
-    for (const entry of players) addRow([name(entry), String(entry.goals), String(entry.assists)]);
+    for (const entry of players) addRow([person(entry), String(entry.goals), String(entry.assists)]);
     panel.append(grid);
   } else panel.append(makeFixtureStatsElement('p','fixture-stats-note','Geen spelers geregistreerd.'));
   panel.append(makeFixtureStatsElement('h3', '', 'Toogploeg (' + supporters.length + ')'));
   if (supporters.length) {
     const list = makeFixtureStatsElement('ul', 'fixture-supporters');
-    for (const entry of supporters) list.append(makeFixtureStatsElement('li','',name(entry)));
+    for (const entry of supporters) {
+      const item = makeFixtureStatsElement('li','');
+      item.append(person(entry));
+      list.append(item);
+    }
     panel.append(list);
   } else panel.append(makeFixtureStatsElement('p','fixture-stats-note','Geen supporters geregistreerd.'));
 }
