@@ -711,7 +711,7 @@ function renderMatchCard(prefix, fixture, emptyText) {
   teams.append(fixture.home, score, fixture.away);
 }
 
-const openMatchStats = new Set();
+const openMatchDetails = new Set();
 
 function makeFixtureStatsElement(tag, className, value) {
   const element = document.createElement(tag);
@@ -792,15 +792,11 @@ async function renderFixtureStats(panel, matchId) {
   } else panel.append(makeFixtureStatsElement('p','fixture-stats-note','Geen supporters geregistreerd.'));
 }
 
-function attachFixtureStats(table, scoreCell, fixture) {
-  scoreCell.textContent = fixture.score || '–';
-  if (!fixture.score || !fixture.id) return;
-  const button = makeFixtureStatsElement('button', 'fixture-score-button', fixture.score);
-  button.type = 'button';
-  button.setAttribute('aria-label','Uitslag ' + fixture.score + ': wedstrijdstatistieken ' + fixture.home + ' – ' + fixture.away);
+function attachFixtureStats(table, fixture) {
   const row = table.insertRow();
   row.className = 'fixture-stats-row';
   row.setAttribute('role','row');
+  row.hidden = true;
   const cell = row.insertCell();
   cell.colSpan = 3;
   cell.setAttribute('role','cell');
@@ -809,20 +805,15 @@ function attachFixtureStats(table, scoreCell, fixture) {
   panel.setAttribute('role','region');
   panel.setAttribute('aria-label','Wedstrijdstatistieken');
   cell.append(panel);
-  const setOpen = (open) => {
+  let loaded = false;
+  return open => {
     row.hidden = !open;
-    button.setAttribute('aria-expanded', String(open));
-    if (open) {
-      openMatchStats.add(fixture.id);
+    if (open && !loaded) {
+      loaded = true;
       renderFixtureStats(panel, fixture.id);
-    } else openMatchStats.delete(fixture.id);
+    }
   };
-  button.setAttribute('aria-controls', panel.id);
-  button.addEventListener('click', () => setOpen(row.hidden));
-  scoreCell.replaceChildren(button);
-  setOpen(openMatchStats.has(fixture.id));
 }
-
 
 function seasonOfDate(key) {
   const match = String(key || '').match(/^(20\d{2})-(\d{2})-/);
@@ -959,8 +950,16 @@ async function loadSeasonStats() {
 }
 loadSeasonStats();
 
-function renderCalendar(fixtures, reports) {
+function fixtureDetailsLabel(hasReport, hasStats) {
+  return hasReport && hasStats ? 'Lees verslag en bekijk statistieken' : hasReport ? 'Lees verslag' : hasStats ? 'Bekijk statistieken' : '';
+}
+
+function renderCalendar(fixtures, reports, statsIds) {
   const table = document.getElementById('fixture-list');
+  for (const details of table.querySelectorAll('details[data-match-id]')) {
+    if (details.open) openMatchDetails.add(details.dataset.matchId);
+    else openMatchDetails.delete(details.dataset.matchId);
+  }
   table.replaceChildren();
   for (const fixture of [...fixtures].reverse()) {
     const row = table.insertRow();
@@ -968,34 +967,48 @@ function renderCalendar(fixtures, reports) {
     row.insertCell().textContent = fixture.date + (fixture.key ? ' ' + fixture.key.slice(0, 4) : '');
     const match = row.insertCell();
     match.textContent = fixture.home + ' – ' + fixture.away;
-    const scoreCell = row.insertCell();
-    attachFixtureStats(table, scoreCell, fixture);
+    row.insertCell().textContent = fixture.score || '–';
     for (const cell of row.cells) cell.setAttribute('role', 'cell');
     const report = reports.get(fixture.id);
-    if (!report) continue;
+    const hasStats = statsIds.has(fixture.id);
+    const label = fixtureDetailsLabel(Boolean(report),hasStats);
+    if (!label) continue;
     const details = document.createElement('details');
     details.className = 'fixture-report';
     details.id = 'kalender/verslag/' + encodeURIComponent(fixture.id);
+    details.dataset.matchId = fixture.id;
     const summary = document.createElement('summary');
-    summary.textContent = 'Lees verslag';
+    summary.textContent = label;
     details.append(summary);
-    if (report.title) {
+    if (hasStats) summary.setAttribute('aria-controls','wedstrijdstatistieken-' + encodeURIComponent(fixture.id));
+    if (report?.title) {
       const title = document.createElement('strong');
       title.textContent = report.title;
       details.append(title);
     }
-    const body = document.createElement('p');
-    report.body.split(/\*\*([^*\r\n]+)\*\*/).forEach((part, index) => {
-      if (index % 2 === 0) {
-        body.append(part);
-      } else {
-        const bold = document.createElement('strong');
-        bold.textContent = part;
-        body.append(bold);
-      }
-    });
-    details.append(body);
+    if (report) {
+      const body = document.createElement('p');
+      report.body.split(/\*\*([^*\r\n]+)\*\*/).forEach((part, index) => {
+        if (index % 2 === 0) {
+          body.append(part);
+        } else {
+          const bold = document.createElement('strong');
+          bold.textContent = part;
+          body.append(bold);
+        }
+      });
+      details.append(body);
+    }
     match.append(details);
+    const showStats = hasStats ? attachFixtureStats(table, fixture) : () => {};
+    const sync = () => {
+      if (details.open) openMatchDetails.add(fixture.id);
+      else openMatchDetails.delete(fixture.id);
+      showStats(details.open);
+    };
+    details.open = openMatchDetails.has(fixture.id);
+    details.addEventListener('toggle', sync);
+    sync();
   }
   if (!fixtures.length) {
     const row = table.insertRow();
@@ -1010,11 +1023,12 @@ function renderCalendar(fixtures, reports) {
 async function connectCalendar() {
   const status = document.getElementById('calendar-status');
   const reports = new Map();
+  const statsIds = new Set();
   let fixtures = backupFixtures;
   let last;
   const reportLink = document.getElementById('last-report');
   const render = () => {
-    renderCalendar(fixtures, reports);
+    renderCalendar(fixtures, reports, statsIds);
     reportLink.hidden = !last || !reports.has(last.id);
     if (reportLink.hidden) reportLink.removeAttribute('href');
     else reportLink.href = '#kalender/verslag/' + encodeURIComponent(last.id);
@@ -1048,7 +1062,13 @@ async function connectCalendar() {
     }).catch(() => {
       document.getElementById('reports-status').textContent = 'De online wedstrijdverslagen zijn tijdelijk niet bereikbaar.';
     });
-  await Promise.all([matches, matchReports]);
+  const stats = matchEntriesPromise.then(entries => {
+    for (const entry of entries || []) {
+      if (entry.played || entry.goals || entry.assists || entry.supporters) statsIds.add(entry.matchId);
+    }
+    render();
+  });
+  await Promise.all([matches, matchReports, stats]);
 }
 connectCalendar();
 const pages = Array.from(document.querySelectorAll('main > section'));
