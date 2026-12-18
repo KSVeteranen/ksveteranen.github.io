@@ -179,6 +179,28 @@ h1{font:700 italic clamp(28px,5vw,55px)/1.07 Georgia,serif;margin:0 0 16px}
 .member-grid + p:empty,#member-status:empty{display:none}
 .last-report:not([hidden]){display:inline-block;margin-top:.4rem;color:#ffda83;font-size:.85rem}
 .fixture-report{scroll-margin-top:16px}
+
+.fixture-score-button{display:inline-flex;align-items:center;gap:6px;min-height:36px;border:1px solid #bd8e3160;background:#2c1e20;color:#ffda83;border-radius:7px;padding:4px 8px;cursor:pointer;white-space:nowrap;font-weight:700;font-variant-numeric:tabular-nums}
+.fixture-score-button::after{content:"";width:6px;height:6px;border-right:1.5px solid currentColor;border-bottom:1.5px solid currentColor;transform:rotate(45deg);margin:0 2px 3px}
+.fixture-score-button[aria-expanded="true"]::after{transform:rotate(225deg);margin-top:5px}
+.fixture-score-button:hover{background:#ffda83;color:#241519}
+.fixture-stats-panel{background:#22171b;border:1px solid #bd8e3140;border-radius:10px;padding:14px;color:#f9f3ea}
+.fixture-stats-panel h3{margin:0 0 8px;color:#ffda83;font-size:1rem}
+.fixture-stats-panel h3:not(:first-child){margin-top:14px}
+.fixture-stats-grid{display:grid;gap:0}
+.fixture-stats-line{display:grid;grid-template-columns:minmax(0,1fr) minmax(52px,70px) minmax(52px,70px);gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid #ffffff18;font-variant-numeric:tabular-nums}
+.fixture-stats-line span:nth-child(n+2){text-align:center}
+.fixture-stats-heading{color:#ffda83;font-size:.82rem;font-weight:700}
+.fixture-stats-note{margin:0;color:#e3cbad;font-size:.9rem}
+.fixture-supporters{margin:0;padding-left:1.2rem;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:3px 12px}
+@media(max-width:620px){
+  .games tr.fixture-stats-row{display:block;padding:0;margin:-3px 0 12px;border:0;background:transparent}
+  .games .fixture-stats-row td{display:block;font-size:.9rem;color:inherit}
+  .fixture-score-button{min-height:44px}
+  .fixture-stats-panel{padding:10px}
+  .fixture-supporters{grid-template-columns:1fr}
+}
+
 .visit-count{margin:.65rem 0 0 auto;padding:.24rem .55rem;width:max-content;border:1px solid #bd8e3160;border-radius:6px;color:#ffda83;background:#211519;font-size:.8rem;font-variant-numeric:tabular-nums}
 </style>
 </head>
@@ -427,7 +449,7 @@ const emptyMemberStats = () => ({played:0, goals:0, assists:0, supporters:0});
 function statsHeader(value) {
   return String(value || '').trim().toLowerCase().replace(/[^a-z0-9]/g, '');
 }
-function calculateMemberStats(csvRows) {
+function parseMatchStats(csvRows) {
   const [headers, ...rows] = csvRows;
   const columns = (headers || []).map(statsHeader);
   const index = (...names) => names.map(name => columns.indexOf(name)).find(i => i >= 0) ?? -1;
@@ -442,15 +464,18 @@ function calculateMemberStats(csvRows) {
     const matchId = String(row[match] || '').trim();
     if (!id || !matchId) continue;
     const key = JSON.stringify([id, matchId]);
-    const entry = perMatch.get(key) || {id, ...emptyMemberStats()};
+    const entry = perMatch.get(key) || {id, matchId, ...emptyMemberStats()};
     entry.played = Math.max(entry.played, Number(count(row[played]) > 0));
     entry.supporters = Math.max(entry.supporters, Number(count(row[supporters]) > 0));
     entry.goals = Math.max(entry.goals, count(row[goals]));
     entry.assists = Math.max(entry.assists, count(row[assists]));
     perMatch.set(key, entry);
   }
+  return Array.from(perMatch.values());
+}
+function calculateMemberStats(entries) {
   const totals = new Map();
-  for (const entry of perMatch.values()) {
+  for (const entry of entries) {
     const total = totals.get(entry.id) || emptyMemberStats();
     total.played += entry.played;
     total.goals += entry.goals;
@@ -460,6 +485,17 @@ function calculateMemberStats(csvRows) {
   }
   return totals;
 }
+
+const memberRowsPromise = loadCsv(MEMBERS_URL);
+const matchEntriesPromise = loadCsv(STATS_URL).then(parseMatchStats).catch(() => null);
+const memberNamesPromise = memberRowsPromise.then(([headers, ...rows]) => {
+  const columns = (headers || []).map(statsHeader);
+  const idIndex = columns.findIndex(column => ['spelersid','spelerid'].includes(column));
+  const nameIndex = columns.indexOf('naam');
+  if (idIndex < 0 || nameIndex < 0) throw new Error('Spelers-ID of naam ontbreekt');
+  return new Map(rows.filter(row => row[idIndex]?.trim()).map(row =>
+    [row[idIndex].trim().toLowerCase(), row[nameIndex]?.trim() || row[idIndex].trim()]));
+}).catch(() => null);
 
 function renderMembers(profiles, totals) {
   const grid = document.getElementById('member-grid');
@@ -512,8 +548,8 @@ async function loadMembers() {
   const status = document.getElementById('member-status');
   try {
     const [[headers, ...rows], totals] = await Promise.all([
-      loadCsv(MEMBERS_URL),
-      loadCsv(STATS_URL).then(calculateMemberStats).catch(() => null)
+      memberRowsPromise,
+      matchEntriesPromise.then(entries => entries ? calculateMemberStats(entries) : null)
     ]);
     const columns = (headers || []).map(header => header.trim().toLowerCase());
     const photoIndex = columns.indexOf('foto');
@@ -577,6 +613,90 @@ function renderMatchCard(prefix, fixture, emptyText) {
   teams.append(fixture.home, score, fixture.away);
 }
 
+const openMatchStats = new Set();
+
+function makeFixtureStatsElement(tag, className, value) {
+  const element = document.createElement(tag);
+  if (className) element.className = className;
+  if (value !== undefined) element.textContent = value;
+  return element;
+}
+
+async function renderFixtureStats(panel, matchId) {
+  panel.replaceChildren(makeFixtureStatsElement('p', 'fixture-stats-note', 'Statistieken worden ingeladen…'));
+  const [entries, names] = await Promise.all([matchEntriesPromise, memberNamesPromise]);
+  if (!entries || !names) {
+    panel.replaceChildren(makeFixtureStatsElement('p', 'fixture-stats-note', 'De statistieken zijn tijdelijk niet beschikbaar.'));
+    return;
+  }
+  const name = entry => names.get(entry.id) || entry.id;
+  const records = entries.filter(entry => entry.matchId === matchId)
+    .sort((a,b) => name(a).localeCompare(name(b), 'nl-BE', {sensitivity:'base'}));
+  const players = records.filter(entry => entry.played || entry.goals || entry.assists);
+  const supporters = records.filter(entry => entry.supporters);
+  panel.replaceChildren();
+  if (!players.length && !supporters.length) {
+    panel.append(makeFixtureStatsElement('p', 'fixture-stats-note', 'Voor deze wedstrijd zijn nog geen statistieken ingevuld.'));
+    return;
+  }
+  panel.append(makeFixtureStatsElement('h3', '', 'Gespeeld (' + players.filter(entry => entry.played).length + ')'));
+  if (players.length) {
+    const grid = makeFixtureStatsElement('div', 'fixture-stats-grid');
+    grid.setAttribute('role','table');
+    grid.setAttribute('aria-label','Spelersstatistieken');
+    const addRow = (cells, heading = false) => {
+      const row = makeFixtureStatsElement('div', 'fixture-stats-line' + (heading ? ' fixture-stats-heading' : ''));
+      row.setAttribute('role','row');
+      for (const value of cells) {
+        const cell = makeFixtureStatsElement('span', '', value);
+        cell.setAttribute('role', heading ? 'columnheader' : 'cell');
+        row.append(cell);
+      }
+      grid.append(row);
+    };
+    addRow(['Speler', 'Goals', 'Assists'], true);
+    for (const entry of players) addRow([name(entry), String(entry.goals), String(entry.assists)]);
+    panel.append(grid);
+  } else panel.append(makeFixtureStatsElement('p','fixture-stats-note','Geen spelers geregistreerd.'));
+  panel.append(makeFixtureStatsElement('h3', '', 'Toogploeg (' + supporters.length + ')'));
+  if (supporters.length) {
+    const list = makeFixtureStatsElement('ul', 'fixture-supporters');
+    for (const entry of supporters) list.append(makeFixtureStatsElement('li','',name(entry)));
+    panel.append(list);
+  } else panel.append(makeFixtureStatsElement('p','fixture-stats-note','Geen supporters geregistreerd.'));
+}
+
+function attachFixtureStats(table, scoreCell, fixture) {
+  scoreCell.textContent = fixture.score || '–';
+  if (!fixture.score || !fixture.id) return;
+  const button = makeFixtureStatsElement('button', 'fixture-score-button', fixture.score);
+  button.type = 'button';
+  button.setAttribute('aria-label','Uitslag ' + fixture.score + ': wedstrijdstatistieken ' + fixture.home + ' – ' + fixture.away);
+  const row = table.insertRow();
+  row.className = 'fixture-stats-row';
+  row.setAttribute('role','row');
+  const cell = row.insertCell();
+  cell.colSpan = 3;
+  cell.setAttribute('role','cell');
+  const panel = makeFixtureStatsElement('div', 'fixture-stats-panel');
+  panel.id = 'wedstrijdstatistieken-' + encodeURIComponent(fixture.id);
+  panel.setAttribute('role','region');
+  panel.setAttribute('aria-label','Wedstrijdstatistieken');
+  cell.append(panel);
+  const setOpen = (open) => {
+    row.hidden = !open;
+    button.setAttribute('aria-expanded', String(open));
+    if (open) {
+      openMatchStats.add(fixture.id);
+      renderFixtureStats(panel, fixture.id);
+    } else openMatchStats.delete(fixture.id);
+  };
+  button.setAttribute('aria-controls', panel.id);
+  button.addEventListener('click', () => setOpen(row.hidden));
+  scoreCell.replaceChildren(button);
+  setOpen(openMatchStats.has(fixture.id));
+}
+
 function renderCalendar(fixtures, reports) {
   const table = document.getElementById('fixture-list');
   table.replaceChildren();
@@ -586,7 +706,8 @@ function renderCalendar(fixtures, reports) {
     row.insertCell().textContent = fixture.date + (fixture.key ? ' ' + fixture.key.slice(0, 4) : '');
     const match = row.insertCell();
     match.textContent = fixture.home + ' – ' + fixture.away;
-    row.insertCell().textContent = fixture.score || '–';
+    const scoreCell = row.insertCell();
+    attachFixtureStats(table, scoreCell, fixture);
     for (const cell of row.cells) cell.setAttribute('role', 'cell');
     const report = reports.get(fixture.id);
     if (!report) continue;
