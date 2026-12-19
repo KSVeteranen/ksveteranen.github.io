@@ -797,7 +797,7 @@ async function renderFixtureStats(panel, matchId) {
       icon.title=label;
       return icon;
     };
-    addRow(['Speler', statIcon('⚽','Goals'), statIcon('↗','Assists')], true);
+    addRow(['Speler', statIcon('⚽','Goals'), statIcon('A','Assists')], true);
     for (const entry of players) addRow([person(entry), String(entry.goals), String(entry.assists)]);
     panel.append(grid);
   } else panel.append(makeFixtureStatsElement('p','fixture-stats-note','Geen spelers geregistreerd.'));
