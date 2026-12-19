@@ -273,6 +273,12 @@ h1{font:700 italic clamp(28px,5vw,55px)/1.07 Georgia,serif;margin:0 0 16px}
 
 .visit-count{margin:.65rem 0 0 auto;padding:.24rem .55rem;width:max-content;border:1px solid #bd8e3160;border-radius:6px;color:#ffda83;background:#211519;font-size:.8rem;font-variant-numeric:tabular-nums}
 
+/* Beide wedstrijdkaders gebruiken dezelfde verticale posities voor titel, datum en ploegen. */
+.match.next{display:grid;grid-template-rows:auto 1fr auto;align-items:center;justify-content:stretch}
+.match.next>.match-heading{grid-row:1;margin-bottom:0}
+.match.next>.teams{grid-row:2;margin:0}
+.match.next>.match-details-link{grid-row:3;margin-top:3px}
+
 /* Compacte MOTM-stemknop bij de laatste wedstrijd. */
 .match.match-last{display:grid;grid-template-columns:minmax(0,1fr) clamp(62px,5.8vw,78px);grid-template-rows:auto 1fr auto;align-items:center;gap:4px 10px}
 .match.match-last>.match-heading,.match.match-last>.match-details-link{grid-column:1/-1}
