@@ -480,8 +480,17 @@ async function loadCsv(url) {
   return parseCsv(await response.text());
 }
 
+function headerFirst(rows, requiredHeaders) {
+  const headerIndex = rows.findIndex(row => {
+    const columns = row.map(statsHeader);
+    return requiredHeaders.every(names => names.some(name => columns.includes(name)));
+  });
+  if (headerIndex < 0) throw new Error('Verwachte kolommen ontbreken in Google Sheets');
+  return [rows[headerIndex], ...rows.slice(0, headerIndex), ...rows.slice(headerIndex + 1)];
+}
+
 async function loadSheet(url, expectedHeaders) {
-  const [headers, ...rows] = await loadCsv(url);
+  const [headers, ...rows] = headerFirst(await loadCsv(url), expectedHeaders.map(name => [statsHeader(name)]));
   if (!headers || !expectedHeaders.every((name, index) => headers[index]?.trim() === name)) {
     throw new Error('Onverwachte kolommen in Google Sheets');
   }
@@ -499,7 +508,7 @@ function statsHeader(value) {
   return String(value || '').trim().toLowerCase().replace(/[^a-z0-9]/g, '');
 }
 function parseMatchStats(csvRows) {
-  const [headers, ...rows] = csvRows;
+  const [headers, ...rows] = headerFirst(csvRows, [['wedstrijdid'], ['spelersid','spelerid'], ['aanwezig','gespeeld'], ['toogploeg'], ['assists','assits'], ['doelpunten','goals']]);
   const columns = (headers || []).map(statsHeader);
   const index = (...names) => names.map(name => columns.indexOf(name)).find(i => i >= 0) ?? -1;
   const match = index('wedstrijdid'), player = index('spelersid','spelerid'),
@@ -590,7 +599,7 @@ function readMemberDirectory([headers, ...rows]) {
   }
   return members;
 }
-const memberRowsPromise = loadCsv(MEMBERS_URL);
+const memberRowsPromise = loadCsv(MEMBERS_URL).then(rows => headerFirst(rows, [['foto'], ['spelersid','spelerid'], ['naam']]));
 const memberDirectoryPromise = memberRowsPromise.then(readMemberDirectory).catch(() => null);
 const seasonFixturesPromise = loadSheet(MATCHES_URL, ['Wedstrijd-ID', 'Datum', 'Uur', 'Thuisploeg', 'Uitploeg', 'Doelpunten thuis', 'Doelpunten uit'])
   .then(rows => rows.map(readFixture).filter(Boolean).sort((a,b) => (a.key+a.clockText).localeCompare(b.key+b.clockText))).catch(() => null);
