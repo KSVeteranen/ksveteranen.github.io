@@ -274,10 +274,12 @@ h1{font:700 italic clamp(28px,5vw,55px)/1.07 Georgia,serif;margin:0 0 16px}
 .visit-count{margin:.65rem 0 0 auto;padding:.24rem .55rem;width:max-content;border:1px solid #bd8e3160;border-radius:6px;color:#ffda83;background:#211519;font-size:.8rem;font-variant-numeric:tabular-nums}
 
 /* Beide wedstrijdkaders gebruiken dezelfde verticale posities voor titel, datum en ploegen. */
-.match.next{display:grid;grid-template-rows:auto 1fr auto;align-items:center;justify-content:stretch}
+.match.next{display:grid;grid-template-rows:auto 1fr auto;align-items:center;justify-content:stretch;gap:4px 10px}
 .match.next>.match-heading{grid-row:1;margin-bottom:0}
 .match.next>.teams{grid-row:2;margin:0}
 .match.next>.match-details-link{grid-row:3;margin-top:3px}
+/* Reserveer dezelfde ruimte voor de verslaglink wanneer die nog ontbreekt. */
+.match.next:has(>.match-details-link[hidden])::after,.match.match-last:has(>.match-details-link[hidden])::after{content:'';grid-row:3;grid-column:1/-1;min-height:1.162rem;margin-top:3px}
 
 
 /* MOTM: exact clubembleem in drie metaalkleuren. */
@@ -864,8 +866,8 @@ function renderMatchCard(prefix, fixture, emptyText) {
     name.textContent = team;
     const score = document.createElement('strong');
     score.className = 'score';
-    score.textContent = scores[index] || '';
-    if (!score.textContent) score.setAttribute('aria-hidden', 'true');
+    score.textContent = scores[index] ?? '–';
+    if (scores[index] === undefined) score.setAttribute('aria-label', 'Uitslag nog niet bekend');
     teams.append(name, score);
   });
 }
