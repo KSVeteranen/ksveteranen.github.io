@@ -30,7 +30,10 @@ main{min-width:0}
 .match-heading{display:flex;flex-wrap:wrap;justify-content:center;align-items:baseline;gap:3px 12px;margin-bottom:8px}
 .match h2{margin:0;font-size:clamp(.84rem,1.6vw,1rem)}
 .match time{white-space:nowrap;color:#ffda83;font-size:.81rem;font-weight:700}
-.teams{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:5px 9px;margin:.25rem 0 0;font-size:clamp(.78rem,1.5vw,.95rem)}
+.teams{margin:.25rem 0 0;font-size:clamp(.78rem,1.5vw,.95rem)}
+.teams.has-fixture{display:grid;grid-template-columns:minmax(0,1fr) max-content;align-items:center;gap:4px 12px;text-align:left;line-height:1.35}
+.teams .team-name{min-width:0;overflow-wrap:anywhere}
+.teams .score{text-align:right;min-width:1.5ch;font-variant-numeric:tabular-nums}
 .score{font-size:1.15rem;white-space:nowrap;color:#fff}
 .gallery{--gallery-height:clamp(260px,48vw,470px);position:relative;height:var(--gallery-height);overflow:hidden}
 .gallery-status{position:absolute;inset:45% 0 auto;text-align:center;color:#ffda83}
@@ -271,12 +274,12 @@ h1{font:700 italic clamp(28px,5vw,55px)/1.07 Georgia,serif;margin:0 0 16px}
 .visit-count{margin:.65rem 0 0 auto;padding:.24rem .55rem;width:max-content;border:1px solid #bd8e3160;border-radius:6px;color:#ffda83;background:#211519;font-size:.8rem;font-variant-numeric:tabular-nums}
 
 /* Compacte MOTM-stemknop bij de laatste wedstrijd. */
-.match.match-last{display:grid;grid-template-columns:minmax(0,1fr) clamp(60px,6vw,76px);align-items:center;gap:10px}
+.match.match-last{display:grid;grid-template-columns:minmax(0,1fr) clamp(76px,7vw,98px);align-items:center;gap:10px}
 .last-match-content{min-width:0;display:flex;flex-direction:column;justify-content:center}
 .motm-badge{display:block;align-self:start;justify-self:end;width:100%;position:relative;overflow:hidden;aspect-ratio:1/1;box-sizing:border-box;border:1px solid #bd8e31;border-radius:9px;padding:0;background:#211419;text-decoration:none;box-shadow:0 3px 10px #0005;transition:box-shadow .18s,transform .18s,border-color .18s}
 .motm-image{display:block;width:100%;height:100%;object-fit:contain}
 .motm-badge:hover{transform:translateY(-1px);border-color:#ffe3a2;box-shadow:0 0 14px #bd8e3155}.motm-badge:focus-visible{outline:2px solid #ffda83;outline-offset:3px}
-@media(max-width:620px){.match.match-last{grid-template-columns:minmax(0,1fr) 62px;gap:8px;padding-right:8px}}
+@media(max-width:620px){.match.match-last{grid-template-columns:minmax(0,1fr) 82px;gap:8px;padding-right:8px}}
 </style>
 </head>
 <body>
@@ -749,14 +752,22 @@ function renderMatchCard(prefix, fixture, emptyText) {
   const teams = document.getElementById(prefix + '-teams');
   date.textContent = fixture?.date || '';
   teams.replaceChildren();
+  teams.classList.toggle('has-fixture', Boolean(fixture));
   if (!fixture) {
     teams.textContent = emptyText;
     return;
   }
-  const score = document.createElement('strong');
-  score.className = 'score';
-  score.textContent = fixture.score || '–';
-  teams.append(fixture.home, score, fixture.away);
+  const scores = fixture.score ? fixture.score.split(/\s*–\s*/) : [];
+  [fixture.home, fixture.away].forEach((team, index) => {
+    const name = document.createElement('span');
+    name.className = 'team-name';
+    name.textContent = team;
+    const score = document.createElement('strong');
+    score.className = 'score';
+    score.textContent = scores[index] || '';
+    if (!score.textContent) score.setAttribute('aria-hidden', 'true');
+    teams.append(name, score);
+  });
 }
 
 const openMatchDetails = new Set();
