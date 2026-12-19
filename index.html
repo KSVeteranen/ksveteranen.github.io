@@ -222,7 +222,7 @@ h1{font:700 italic clamp(28px,5vw,55px)/1.07 Georgia,serif;margin:0 0 16px}
 .fixture-score-button[aria-expanded="true"]::after{transform:rotate(225deg);margin-top:5px}
 .fixture-score-button:hover{background:#ffda83;color:#241519}
 .fixture-stats-panel{background:#22171b;border:1px solid #bd8e3140;border-radius:10px;padding:14px;color:#f9f3ea;min-width:0}
-.fixture-combined{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);align-items:start;gap:18px}
+.fixture-combined{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,3fr);align-items:start;gap:18px}
 .fixture-report-content{min-width:0;background:#22171b;border:1px solid #bd8e3140;border-radius:10px;padding:14px;color:#f9f3ea}
 .fixture-report-content > strong{display:block;color:#ffda83;margin:0 0 8px;line-height:1.35}
 .fixture-report-content p{margin:0;max-width:none;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.6}
@@ -230,8 +230,8 @@ h1{font:700 italic clamp(28px,5vw,55px)/1.07 Georgia,serif;margin:0 0 16px}
 .fixture-stats-panel h3{margin:0 0 8px;color:#ffda83;font-size:1rem}
 .fixture-stats-panel h3:not(:first-child){margin-top:14px}
 .fixture-stats-grid{display:grid;gap:0;max-width:560px}
-.fixture-stats-line{display:grid;grid-template-columns:minmax(0,1fr) minmax(52px,70px) minmax(52px,70px);gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid #ffffff18;font-variant-numeric:tabular-nums}
-.fixture-stats-line > span{text-align:left;min-width:0}
+.fixture-stats-line{display:grid;grid-template-columns:minmax(0,1fr) 26px 26px;gap:4px;align-items:center;padding:6px 0;border-bottom:1px solid #ffffff18;font-variant-numeric:tabular-nums}
+.fixture-stats-line > span{text-align:center;min-width:0}.fixture-stats-line > span:first-child{text-align:left}.fixture-stat-icon{display:inline-block;color:#f9f3ea;font-size:1.05rem;line-height:1;font-weight:700}
 .fixture-person{display:flex;align-items:center;gap:8px;min-width:0;text-align:left;overflow-wrap:anywhere}
 .fixture-thumb{display:block;width:32px;height:32px;flex:0 0 32px;object-fit:cover;object-position:center top;border:1px solid #bd8e3150;border-radius:6px;background:#302126}
 .fixture-thumb-fallback{display:grid;place-items:center;color:#ffda83;font-size:.7rem;font-weight:700}
@@ -790,7 +790,14 @@ async function renderFixtureStats(panel, matchId) {
       }
       grid.append(row);
     };
-    addRow(['Speler', 'Goals', 'Assists'], true);
+    const statIcon = (symbol, label) => {
+      const icon = makeFixtureStatsElement('span','fixture-stat-icon',symbol);
+      icon.setAttribute('role','img');
+      icon.setAttribute('aria-label',label);
+      icon.title=label;
+      return icon;
+    };
+    addRow(['Speler', statIcon('⚽','Goals'), statIcon('↗','Assists')], true);
     for (const entry of players) addRow([person(entry), String(entry.goals), String(entry.assists)]);
     panel.append(grid);
   } else panel.append(makeFixtureStatsElement('p','fixture-stats-note','Geen spelers geregistreerd.'));
