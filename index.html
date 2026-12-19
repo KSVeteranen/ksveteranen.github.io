@@ -172,10 +172,10 @@ h1{font:700 italic clamp(28px,5vw,55px)/1.07 Georgia,serif;margin:0 0 16px}
 .member-card[open] summary .member-name::after{content:"−"}
 .member-card summary:focus-visible{outline:2px solid #ffda83;outline-offset:-3px}
 
-.member-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:2px;padding:10px 5px 12px;border-top:1px solid #bd8e3140;text-align:center}
+.member-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:2px;padding:10px 5px 12px;border-top:1px solid #bd8e3140;text-align:center}.member-stats.member-stats-supporter{grid-template-columns:minmax(0,1fr)}
 .member-stat{display:flex;flex-direction:column;min-width:0;gap:2px;color:#e3cbad;font-size:clamp(.65rem,1.3vw,.78rem);line-height:1.2}
 .member-stat strong{font-size:clamp(1.05rem,2.4vw,1.45rem);color:#ffda83;font-variant-numeric:tabular-nums}
-@media(max-width:550px){.member-stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 4px}.member-stat{font-size:.75rem}}
+@media(max-width:550px){.member-stats{gap:4px 2px;padding:10px 3px 12px}.member-stat{font-size:.65rem}.member-stats-supporter .member-stat{font-size:.75rem}}
 .member-info{margin:0;padding:0 12px 12px;overflow-wrap:anywhere}
 .member-info dt{font-weight:700;margin-top:.45rem}
 .member-info dd{margin:0;white-space:pre-wrap}
@@ -765,9 +765,11 @@ function renderMembers(profiles, totals) {
     label.className = 'member-name';
     label.textContent = name || 'Portret ' + (index + 1);
     const stats = document.createElement('span');
-    stats.className = 'member-stats';
     const values = totals && id ? (totals.get(id) || emptyMemberStats()) : null;
-    for (const [title, key] of [['Gespeeld','played'], ['Goals','goals'], ['Assists','assists'], ['Toogploeg','supporters']]) {
+    const player = /\bspeler\b/i.test(role || '') || (!role && (position || values?.played));
+    stats.className = 'member-stats' + (player ? '' : ' member-stats-supporter');
+    const metrics = player ? [['Gespeeld','played'], ['Goals','goals'], ['Assists','assists']] : [['Toogploeg','supporters']];
+    for (const [title, key] of metrics) {
       const item = document.createElement('span');
       item.className = 'member-stat';
       const number = document.createElement('strong');
@@ -778,7 +780,7 @@ function renderMembers(profiles, totals) {
       stats.append(item);
     }
     face.append(photo, label);
-    if (/\bspeler\b/i.test(role || '') || (!role && (position || values?.played))) {
+    if (player) {
       const medals=motmCounter(null);face.append(medals);
       motmResultsPromise.then(data=>medals.replaceWith(motmCounter(motmCounts(data,id))));
     }
@@ -1164,7 +1166,7 @@ async function loadSeasonStats() {
     coverage.textContent = registeredMatches + ' wedstrijden met statistieken · ' + playedMatches + ' gespeelde kalenderwedstrijden. Alleen ingevoerde gegevens worden meegeteld.'
       + (unmatchedMatches ? ' ' + unmatchedMatches + ' niet gekoppelde wedstrijd-ID’s zijn niet meegenomen.' : '')
       + (unknownIds.length ? ' Onbekende spelers-ID’s (niet meegeteld): ' + unknownIds.join(', ') + '.' : '');
-    const selected = rows.filter(row=>!activeOnly.checked || row.activity==='active' || row.guest);
+    const selected = rows.filter(row => (row.group==='players' ? row.played > 0 : row.supporters > 0) && (!activeOnly.checked || row.activity==='active' || row.guest));
     for (const header of headers) {
       const group=header.closest('table').dataset.group, order=sorting[group];
       if (header.querySelector('button').dataset.sort === order.key) header.setAttribute('aria-sort', order.ascending ? 'ascending' : 'descending');
