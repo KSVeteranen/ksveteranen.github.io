@@ -226,6 +226,10 @@ h1{font:700 italic clamp(28px,5vw,55px)/1.07 Georgia,serif;margin:0 0 16px}
 .fixture-report-content{min-width:0;background:#22171b;border:1px solid #bd8e3140;border-radius:10px;padding:14px;color:#f9f3ea}
 .fixture-report-content > strong{display:block;color:#ffda83;margin:0 0 8px;line-height:1.35}
 .fixture-report-content p{margin:0;max-width:none;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.6}
+.fixture-photo-gallery{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin-top:12px;padding:12px;border:1px solid #bd8e3140;border-radius:10px;background:#22171b}
+.fixture-photo-gallery a{display:block;min-width:0;overflow:hidden;border-radius:8px;background:#151015}
+.fixture-photo-gallery img{display:block;width:100%;aspect-ratio:4/3;object-fit:cover}
+@media(max-width:620px){.fixture-photo-gallery{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;padding:8px}}
 @media(max-width:780px){.fixture-combined{grid-template-columns:minmax(0,1fr);gap:10px}.fixture-report-content{padding:10px}}
 .fixture-stats-panel h3{margin:0 0 8px;color:#ffda83;font-size:1rem}
 .fixture-stats-panel h3:not(:first-child){margin-top:14px}
@@ -823,7 +827,31 @@ function appendFixtureReport(parent, report) {
   parent.append(body);
 }
 
-function attachFixtureStats(table, fixture, report) {
+const fixturePhotoLists = new Map();
+function fixturePhotos(id) {
+  if (!fixturePhotoLists.has(id)) {
+    const folder = 'verslagen/' + encodeURIComponent(id);
+    const request = fetch('https://api.github.com/repos/KSVeteranen/ksveteranen.github.io/contents/' + folder)
+      .then(response => { if (response.status === 404) return []; if (!response.ok) throw new Error('Foto’s niet beschikbaar'); return response.json(); })
+      .then(items => Array.isArray(items) ? items.filter(item => item.type === 'file' && /\.(?:jpe?g|png|webp|gif|avif)$/i.test(item.name)).sort((a,b) => a.name.localeCompare(b.name,'nl',{numeric:true})).map(item => folder + '/' + encodeURIComponent(item.name)) : [])
+      .catch(() => { fixturePhotoLists.delete(id); return []; });
+    fixturePhotoLists.set(id,request);
+  }
+  return fixturePhotoLists.get(id);
+}
+async function renderFixturePhotos(container, id) {
+  const urls = await fixturePhotos(id);
+  if (!container.isConnected || !urls.length) return;
+  for (const [i,url] of urls.entries()) {
+    const link=document.createElement('a'); link.href=url; link.target='_blank'; link.rel='noopener';
+    link.setAttribute('aria-label','Open wedstrijdfoto '+(i+1));
+    const img=document.createElement('img'); img.src=url; img.alt='Wedstrijdfoto '+(i+1); img.loading='lazy';
+    img.addEventListener('error',()=>{link.remove();if(!container.children.length)container.hidden=true;});
+    link.append(img);container.append(link);
+  }
+  container.hidden=false;
+}
+function attachFixtureStats(table, fixture, report, hasStats) {
   const row = table.insertRow();
   row.className = 'fixture-stats-row';
   row.id = 'wedstrijd-details-' + encodeURIComponent(fixture.id);
@@ -841,15 +869,22 @@ function attachFixtureStats(table, fixture, report) {
     const reportPanel = makeFixtureStatsElement('article','fixture-report-content');
     reportPanel.setAttribute('aria-label','Wedstrijdverslag');
     appendFixtureReport(reportPanel, report);
-    combined.append(reportPanel,panel);
-    cell.append(combined);
-  } else cell.append(panel);
+    if (hasStats) {
+      combined.append(reportPanel,panel);
+      cell.append(combined);
+    } else cell.append(reportPanel);
+  } else if (hasStats) cell.append(panel);
+  const gallery = makeFixtureStatsElement('div','fixture-photo-gallery');
+  gallery.hidden = true;
+  gallery.setAttribute('aria-label','Wedstrijdfoto’s');
+  if (report) cell.append(gallery);
   let loaded = false;
   return open => {
     row.hidden = !open;
     if (open && !loaded) {
       loaded = true;
-      renderFixtureStats(panel, fixture.id);
+      if (hasStats) renderFixtureStats(panel, fixture.id);
+      if (report) renderFixturePhotos(gallery, fixture.id);
     }
   };
 }
@@ -1019,10 +1054,9 @@ function renderCalendar(fixtures, reports, statsIds) {
     const summary = document.createElement('summary');
     summary.textContent = label;
     details.append(summary);
-    if (hasStats) summary.setAttribute('aria-controls','wedstrijd-details-' + encodeURIComponent(fixture.id));
-    if (report && !hasStats) appendFixtureReport(details, report);
+    summary.setAttribute('aria-controls','wedstrijd-details-' + encodeURIComponent(fixture.id));
     match.append(details);
-    const showStats = hasStats ? attachFixtureStats(table, fixture, report) : () => {};
+    const showStats = attachFixtureStats(table, fixture, report, hasStats);
     const sync = () => {
       if (details.open) openMatchDetails.add(fixture.id);
       else openMatchDetails.delete(fixture.id);
