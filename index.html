@@ -172,16 +172,22 @@ h1{font:700 italic clamp(28px,5vw,55px)/1.07 Georgia,serif;margin:0 0 16px}
 .member-card[open] summary .member-name::after{content:"−"}
 .member-card summary:focus-visible{outline:2px solid #ffda83;outline-offset:-3px}
 
-.member-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:2px;padding:10px 5px 12px;border-top:1px solid #bd8e3140;text-align:center}.member-stats.member-stats-supporter{grid-template-columns:minmax(0,1fr)}
-.member-stat{display:flex;flex-direction:column;min-width:0;gap:2px;color:#e3cbad;font-size:clamp(.65rem,1.3vw,.78rem);line-height:1.2}
-.member-stat strong{font-size:clamp(1.05rem,2.4vw,1.45rem);color:#ffda83;font-variant-numeric:tabular-nums}
-@media(max-width:550px){.member-stats{gap:4px 2px;padding:10px 3px 12px}.member-stat{font-size:.65rem}.member-stats-supporter .member-stat{font-size:.75rem}}
+.member-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;padding:10px 6px 12px;border-top:1px solid #bd8e3140;text-align:center}.member-stats.member-stats-supporter{grid-template-columns:minmax(0,1fr)}
+.member-stat{display:flex;align-items:center;justify-content:center;min-width:0;gap:4px;line-height:1.2}
+.member-card .member-stat-icon{display:block;width:clamp(16px,3vw,26px);height:clamp(16px,3vw,26px);flex:none;object-fit:contain;object-position:center;background:transparent;aspect-ratio:1}
+.member-stat strong{font-size:clamp(.85rem,2.1vw,1.3rem);color:#ffda83;font-variant-numeric:tabular-nums;white-space:nowrap}
+@media(max-width:550px){.member-stats{gap:2px;padding:9px 3px 11px}.member-stat{gap:3px}}
 .member-info{margin:0;padding:0 12px 12px;overflow-wrap:anywhere}
-.member-info dt{font-weight:700;margin-top:.45rem}
-.member-info dd{margin:0;white-space:pre-wrap}
-.member-info .member-favorite-clubs{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:5px 0 3px;white-space:normal}
-.member-favorite-clubs .favorite-club-logo{display:grid;place-items:center;width:48px;height:48px;flex:0 0 48px}
+.member-info dt{font-weight:700;color:#ffda83;margin:0}
+.member-info dd{margin:0;white-space:pre-wrap;min-width:0}
+.member-info-row{margin-top:.45rem}
+.member-info-row.member-info-inline{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+.member-info-row.member-info-clubs{display:flex;align-items:center;gap:8px}
+.member-info-clubs dt{flex:0 1 auto;min-width:0}
+.member-info .member-favorite-clubs{display:flex;align-items:center;gap:6px;flex:0 1 auto;min-width:0;flex-wrap:wrap;white-space:normal;margin:0}
+.member-favorite-clubs .favorite-club-logo{display:grid;place-items:center;width:clamp(25px,4vw,48px);height:clamp(25px,4vw,48px);flex:0 0 clamp(25px,4vw,48px)}
 .member-card .favorite-club-logo img{display:block;width:100%;height:100%;aspect-ratio:auto;object-fit:contain;object-position:center;background:transparent}
+@media(max-width:550px){.member-info{padding:0 8px 10px}.member-info-row.member-info-inline,.member-info-row.member-info-clubs{gap:5px}.member-info .member-favorite-clubs{gap:3px;flex-wrap:nowrap}.member-favorite-clubs .favorite-club-logo{width:26px;height:26px;flex-basis:26px}}
 @media(max-width:620px){.member-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}}
 .member-grid + p:empty,#member-status:empty{display:none}
 .match-date-group{display:inline-flex;align-items:baseline;gap:6px;white-space:nowrap}.match-details-link:not([hidden]){display:block;color:#ffda83;font-size:.83rem;margin-top:8px;text-align:center;line-height:1.4;text-decoration:underline;text-underline-offset:3px;white-space:normal}
@@ -870,6 +876,16 @@ function renderFavoriteClubs(detail, clubs) {
   }
 }
 
+const MEMBER_STAT_ICONS = {"played":"<rect x=\"2\" y=\"6\" width=\"28\" height=\"20\" rx=\"2\" fill=\"#438342\"/><path d=\"M7 6v20M12 6v20M20 6v20M25 6v20\" stroke=\"#54944d\" stroke-width=\"3\"/><g stroke=\"#fff\" stroke-width=\"1.1\" fill=\"none\"><rect x=\"4\" y=\"8\" width=\"24\" height=\"16\"/><path d=\"M16 8v16M4 12h5v8H4M28 12h-5v8h5\"/><circle cx=\"16\" cy=\"16\" r=\"3.3\"/></g>","goals":"<defs><radialGradient id=\"white\" cx=\"30%\" cy=\"24%\" r=\"80%\"><stop stop-color=\"#fff\"/><stop offset=\".55\" stop-color=\"#e6e5df\"/><stop offset=\"1\" stop-color=\"#777a79\"/></radialGradient><radialGradient id=\"black\" cx=\"30%\" cy=\"20%\" r=\"90%\"><stop stop-color=\"#5a5b5c\"/><stop offset=\".5\" stop-color=\"#262728\"/><stop offset=\"1\" stop-color=\"#08090a\"/></radialGradient><radialGradient id=\"shade\" cx=\"34%\" cy=\"25%\" r=\"82%\"><stop offset=\".3\" stop-color=\"#fff\" stop-opacity=\".04\"/><stop offset=\".75\" stop-color=\"#111\" stop-opacity=\".01\"/><stop offset=\"1\" stop-color=\"#111\" stop-opacity=\".36\"/></radialGradient><clipPath id=\"ball\"><circle cx=\"16\" cy=\"16\" r=\"14.6\"/></clipPath></defs><circle cx=\"16\" cy=\"16\" r=\"14.6\" fill=\"url(#white)\"/><g clip-path=\"url(#ball)\" stroke=\"#545655\" stroke-width=\".65\" stroke-linejoin=\"round\"><path fill=\"url(#black)\" d=\"M10.5 2.2 15 1 20.7 2.6 21.3 5.2 16.3 7 11 5.2ZM1.8 10.1 4.9 8.3 6.7 12.6 5.1 18.1 1.3 19.3ZM25.2 8.1 29.8 10.4 31.4 16.8 27.1 20.2 24.9 14.3ZM5.2 24.3 10.1 23.8 13.7 28.1 11.6 31 6.1 28.9ZM23.4 23.8 28 24.5 25.6 29.3 21.5 31 18.5 28.5Z\"/><path fill=\"none\" d=\"M16.3 7 16 10M6.7 12.6 9 14M24.9 14.3 22 15M10.1 23.8 12.1 21.8M23.4 23.8 19.9 21.8M4.9 8.3 11 5.2M21.3 5.2 25.2 8.1M5.1 18.1 5.2 24.3M27.1 20.2 28 24.5M13.7 28.1 18.5 28.5\"/><path fill=\"url(#black)\" d=\"M16 10 22 14.6 19.9 21.8 12.1 21.8 9 14.6Z\"/></g><circle cx=\"16\" cy=\"16\" r=\"14.6\" fill=\"url(#shade)\" stroke=\"#cccac3\" stroke-width=\".3\"/>","assists":"<path d=\"M5 27L13 5h6l8 22h-5l-1.8-5.5h-8.4L10 27ZM13 17h6l-3-8.5Z\" fill=\"#ffda83\" fill-rule=\"evenodd\"/>","supporters":"<path d=\"M22 11h4q4 0 4 5t-4 5h-4\" stroke=\"#fff0cb\" stroke-width=\"3\" fill=\"none\"/><rect x=\"5\" y=\"8\" width=\"18\" height=\"21\" rx=\"3\" fill=\"#eba72e\" stroke=\"#fff0cb\" stroke-width=\"1.5\"/><path d=\"M10 14v10M15 14v10M19 14v10\" stroke=\"#ffda83\" stroke-width=\"1.5\" stroke-linecap=\"round\"/><path d=\"M5 10C0 7 5 2 9 4c2-5 7-3 8-1 5-3 9 1 7 6l-1 3H5Z\" fill=\"#fff5df\"/>"};
+function memberStatIcon(key) {
+  const img = document.createElement('img');
+  img.className = 'member-stat-icon';
+  img.alt = '';
+  img.setAttribute('aria-hidden','true');
+  img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">' + MEMBER_STAT_ICONS[key] + '</svg>');
+  return img;
+}
+
 function renderMembers(profiles, totals) {
   const grid = document.getElementById('member-grid');
   grid.replaceChildren();
@@ -889,15 +905,15 @@ function renderMembers(profiles, totals) {
     const values = totals && id ? (totals.get(id) || emptyMemberStats()) : null;
     const player = /\bspeler\b/i.test(role || '') || (!role && (position || values?.played));
     stats.className = 'member-stats' + (player ? '' : ' member-stats-supporter');
-    const metrics = player ? [['Gespeeld','played'], ['Goals','goals'], ['Assists','assists']] : [['Toogploeg','supporters']];
+    const metrics = player ? [['Gespeeld','played'], ['Doelpunten','goals'], ['Assists','assists']] : [['Toogploeg','supporters']];
     for (const [title, key] of metrics) {
       const item = document.createElement('span');
       item.className = 'member-stat';
       const number = document.createElement('strong');
       number.textContent = values ? String(values[key]) : '–';
-      const caption = document.createElement('span');
-      caption.textContent = title;
-      item.append(number, caption);
+      item.title = title + ': ' + number.textContent;
+      item.setAttribute('aria-label', item.title);
+      item.append(memberStatIcon(key), number);
       stats.append(item);
     }
     face.append(photo, label);
@@ -915,9 +931,17 @@ function renderMembers(profiles, totals) {
         const term = document.createElement('dt');
         const detail = document.createElement('dd');
         term.textContent = title;
-        if (Array.isArray(value)) renderFavoriteClubs(detail, value);
-        else detail.textContent = value;
-        info.append(term, detail);
+        const field = document.createElement('div');
+        field.className = 'member-info-row';
+        if (Array.isArray(value)) {
+          field.classList.add('member-info-clubs');
+          renderFavoriteClubs(detail, value);
+        } else {
+          if (['geborenin','geboren','lidsinds'].includes(clubKey(title))) field.classList.add('member-info-inline');
+          detail.textContent = value;
+        }
+        field.append(term, detail);
+        info.append(field);
       }
       card.append(info);
     }
