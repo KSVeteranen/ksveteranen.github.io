@@ -177,11 +177,11 @@ h1{font:700 italic clamp(28px,5vw,55px)/1.07 Georgia,serif;margin:0 0 16px}
 .member-card .member-stat-icon{display:block;width:clamp(16px,3vw,26px);height:clamp(16px,3vw,26px);flex:none;object-fit:contain;object-position:center;background:transparent;aspect-ratio:1}
 .member-stat strong{font-size:clamp(.85rem,2.1vw,1.3rem);color:#ffda83;font-variant-numeric:tabular-nums;white-space:nowrap}
 @media(max-width:550px){.member-stats{gap:2px;padding:9px 3px 11px}.member-stat{gap:3px}}
-.member-info{margin:0;padding:0 12px 12px;overflow-wrap:anywhere}
+.member-info{display:flex;flex-wrap:wrap;column-gap:12px;align-items:baseline;margin:0;padding:0 12px 12px;overflow-wrap:anywhere}
 .member-info dt{font-weight:700;color:#ffda83;margin:0}
 .member-info dd{margin:0;white-space:pre-wrap;min-width:0}
-.member-info-row{margin-top:.45rem}
-.member-info-row.member-info-inline{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+.member-info-row{flex:0 0 100%;min-width:0;margin-top:.45rem}
+.member-info-row.member-info-inline{display:flex;align-items:baseline;gap:5px;flex:0 0 auto;max-width:100%;flex-wrap:nowrap}
 .member-info-row.member-info-clubs{display:flex;align-items:center;gap:8px}
 .member-info-clubs dt{flex:0 1 auto;min-width:0}
 .member-info .member-favorite-clubs{display:flex;align-items:center;gap:6px;flex:0 1 auto;min-width:0;flex-wrap:wrap;white-space:normal;margin:0}
@@ -927,7 +927,11 @@ function renderMembers(profiles, totals) {
       card.setAttribute('name', 'spelersprofielen');
       const info = document.createElement('dl');
       info.className = 'member-info';
-      for (const [title, value] of fields) {
+      const isYearField = ([title]) => ['geborenin','geboren','lidsinds'].includes(clubKey(title));
+      const yearFields = fields.filter(isYearField).sort((a,b) => Number(clubKey(a[0]) === 'lidsinds') - Number(clubKey(b[0]) === 'lidsinds'));
+      const firstYearField = fields.findIndex(isYearField);
+      const profileFields = fields.flatMap((field,i) => isYearField(field) ? (i === firstYearField ? yearFields : []) : [field]);
+      for (const [title, value] of profileFields) {
         const term = document.createElement('dt');
         const detail = document.createElement('dd');
         term.textContent = title;
