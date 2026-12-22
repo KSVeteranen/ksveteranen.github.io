@@ -336,10 +336,18 @@ h1{font:700 italic clamp(28px,5vw,55px)/1.07 Georgia,serif;margin:0 0 16px}
 .motm-badge:hover{transform:translateY(-1px);border-color:#ffe3a2;box-shadow:0 0 14px #bd8e3155}.motm-badge:focus-visible{outline:2px solid #ffda83;outline-offset:3px}
 
 .matches{grid-template-columns:repeat(2,minmax(0,1fr));align-items:stretch}
-.matches:has(>.motm-control:not([hidden])){grid-template-columns:repeat(2,minmax(0,1fr)) minmax(210px,.88fr)}
+.matches:has(>.motm-control:not([hidden])){grid-template-columns:repeat(3,minmax(0,1fr))}
 .matches>.motm-control{display:flex;flex-direction:column;justify-content:center;align-items:center;gap:7px;min-width:0;padding:4px 0}
-@media(min-width:1021px){.header{grid-template-columns:minmax(125px,1fr) minmax(0,1080px) minmax(46px,.38fr)}}
+/* Symmetrische buitenkolommen houden het wedstrijdgedeelte exact boven het midden van de fotocarrousel. */
+@media(min-width:1021px){.header{grid-template-columns:clamp(125px,14vw,184px) minmax(0,1fr) clamp(125px,14vw,184px)}.matches{width:min(100%,1080px);justify-self:center}}
 @media(min-width:761px) and (max-width:1020px){.header{grid-template-columns:1fr auto;grid-template-areas:"brand draft" "matches matches"}}
+/* Tijdens de stemming blijft het midden tussen de twee wedstrijdkaders op de centrale as. De lege linkerrail compenseert de stemknop rechts. */
+@media(min-width:761px){
+  .matches:has(>.motm-control.is-voting:not([hidden])){grid-template-columns:104px repeat(2,minmax(0,320px)) 104px;justify-content:center}
+  .matches:has(>.motm-control.is-voting:not([hidden]))>.match.next{grid-column:2;grid-row:1}
+  .matches:has(>.motm-control.is-voting:not([hidden]))>.match.match-last{grid-column:3;grid-row:1}
+  .matches:has(>.motm-control.is-voting:not([hidden]))>.motm-control{grid-column:4;grid-row:1}
+}
 @media(max-width:760px){.matches,.matches:has(>.motm-control:not([hidden])){grid-template-columns:minmax(0,1fr);gap:8px}.matches>.motm-control{padding:9px 0 4px}.home-motm-place{width:min(25vw,88px)}.match.match-last,.match.next{gap:5px 8px}.match.match-last .match-heading,.match.next .match-heading{gap:2px 6px}}
 </style>
 </head>
@@ -739,6 +747,8 @@ function updateMotmCountdown() {
   element.hidden = !open;
   const control = result.closest('.motm-control');
   control.hidden = false;
+  control.classList.toggle('is-voting', Boolean(open));
+  document.getElementById('home-motm-title').hidden = Boolean(open);
   if (open) {
     element.textContent = remaining <= 0 ? 'Open' : remaining >= 3600000
       ? 'Nog ' + Math.floor(remaining / 3600000) + 'u'
