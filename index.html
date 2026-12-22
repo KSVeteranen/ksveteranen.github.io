@@ -321,6 +321,7 @@ h1{font:700 italic clamp(28px,5vw,55px)/1.07 Georgia,serif;margin:0 0 16px}
 .match.match-last>.match-heading,.match.next>.match-heading{grid-column:1;grid-row:1;justify-content:flex-start;align-items:baseline;margin:0;gap:3px 8px}
 .match.match-last>.teams,.match.next>.teams{grid-row:2;grid-column:1;align-self:start;margin:0;gap:6px 10px}
 .match.match-last>.match-details-link,.match.next>.match-details-link{grid-row:3;grid-column:1;align-self:end;margin:0;padding-top:7px;border-top:1px solid #bd8e3140;text-align:left}
+.match.match-last>.match-details-link{border-top:0}
 .match.next:has(>.match-details-link[hidden])::after,.match.match-last:has(>.match-details-link[hidden])::after{grid-column:1;grid-row:3;margin:0}
 .motm-control[hidden],.motm-countdown[hidden]{display:none}
 .motm-countdown{display:block;width:100%;text-align:center;color:#ffda83;font-size:clamp(.65rem,1.1vw,.77rem);font-weight:700;white-space:nowrap;line-height:1.2;font-variant-numeric:tabular-nums}
@@ -1540,9 +1541,10 @@ async function connectCalendar() {
     const link = document.getElementById(prefix + '-report');
     const cachedFixture = cached?.[prefix];
     const label = fixture ? ((!reportsReady || !statsReady) && cachedFixture?.id === fixture.id ? cached?.labels?.[prefix] || fixtureDetailsLabel(reports.has(fixture.id), statsIds.has(fixture.id)) : fixtureDetailsLabel(reports.has(fixture.id), statsIds.has(fixture.id))) : '';
-    link.hidden = !label;
-    link.textContent = label;
-    if (label) link.href = '#kalender/verslag/' + encodeURIComponent(fixture.id);
+    const shortLabel = ({'Lees verslag en bekijk statistieken':'Verslag en statistieken','Lees verslag':'Verslag','Bekijk statistieken':'Statistieken'})[label] || label;
+    link.hidden = !shortLabel;
+    link.textContent = shortLabel;
+    if (shortLabel) link.href = '#kalender/verslag/' + encodeURIComponent(fixture.id);
     else link.removeAttribute('href');
   };
   const render = () => {
