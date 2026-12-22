@@ -327,9 +327,8 @@ h1{font:700 italic clamp(28px,5vw,55px)/1.07 Georgia,serif;margin:0 0 16px}
 .home-motm-result{width:100%;min-width:0;text-align:center}
 .home-motm-title{display:block;color:#ffda83;font-size:clamp(.85rem,1.3vw,1rem);font-weight:750;margin:0;text-align:center;line-height:1.25;overflow-wrap:anywhere}
 .home-motm-places{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:6px}
-.home-motm-place{display:block;position:relative;width:clamp(62px,5.5vw,86px);flex:none;aspect-ratio:1;min-width:0;border:2px solid currentColor;border-radius:8px;background:#160f12;overflow:visible;margin-bottom:15px;box-shadow:0 2px 6px #0007}
+.home-motm-place{display:block;position:relative;width:clamp(62px,5.5vw,86px);flex:none;aspect-ratio:1;min-width:0;border:2px solid currentColor;border-radius:8px;background:#160f12;overflow:visible;box-shadow:0 2px 6px #0007}
 .home-motm-place img{width:100%;height:100%;display:block;object-fit:cover;object-position:center top;border-radius:5px}
-.home-motm-medal{position:absolute;bottom:-15px;left:50%;transform:translateX(-50%);width:65%;height:44%;display:grid;place-items:center;background:#160f12;border:1px solid currentColor;border-radius:6px;box-shadow:0 2px 5px #000a;z-index:1}.home-motm-medal .motm-color-icon{width:90%;height:88%;min-width:0;min-height:0;filter:drop-shadow(0 0 1px #000)}
 .home-motm-note{font-size:.69rem;color:#e3cbad;margin:0;line-height:1.3}
 .motm-badge{display:block;width:min(100%,104px);position:relative;overflow:hidden;aspect-ratio:1/1;box-sizing:border-box;border:1px solid #bd8e31;border-radius:9px;padding:0;background:#211419;text-decoration:none;box-shadow:0 3px 10px #0005;transition:box-shadow .18s,transform .18s,border-color .18s}
 .motm-image{display:block;width:100%;height:100%;object-fit:contain}
@@ -742,12 +741,25 @@ function fetchMotmResults() {
 }
 let lastMotmMatchId = '', motmVoting = null, latestMotmData = null, motmLoading = true;
 let lastMotmRenderKey = '';
+const HOME_CACHE_KEY = 'ks-home-match-v1';
+let homeStartupCache = null, homeCachedPhotos = {}, homeInitialPending = true;
+function readHomeCache() {
+  try {
+    const data = JSON.parse(localStorage.getItem(HOME_CACHE_KEY) || 'null');
+    const age = Date.now() - data?.savedAt;
+    if (!data?.motm || !Number.isFinite(age) || age < 0 || age > 15 * 60000) return null;
+    const vote = data.motm.voting;
+    if (vote?.open && !vote.forcedOpen && vote.end <= Date.now()) return null;
+    return data;
+  } catch { return null; }
+}
 function updateMotmCountdown() {
   const element = document.getElementById('motm-countdown');
   const badge = document.getElementById('motm-vote-link');
   const result = document.getElementById('home-motm-result');
   if (!element || !badge || !result) return;
-  const voting = motmVoting;
+  const homeData = homeStartupCache ? homeStartupCache.motm : latestMotmData;
+  const voting = homeStartupCache ? homeData.voting : motmVoting;
   const sameMatch = Boolean(lastMotmMatchId && voting && String(voting.id) === String(lastMotmMatchId));
   const remaining = sameMatch && Number.isFinite(voting.end) ? voting.end - Date.now() : 0;
   const open = sameMatch && voting.open && (remaining > 0 || voting.forcedOpen);
@@ -765,9 +777,9 @@ function updateMotmCountdown() {
     lastMotmRenderKey = '';
     return;
   }
-  const podium = latestMotmData?.matches?.[lastMotmMatchId]?.podium;
+  const podium = homeData?.matches?.[lastMotmMatchId]?.podium;
   const places = Array.isArray(podium) ? podium.filter(p=>p.rank>=1&&p.rank<=3&&p.name).sort((a,b)=>a.rank-b.rank) : [];
-  const show = Boolean(lastMotmMatchId && (places.length || sameMatch || (!motmLoading && !latestMotmData)));
+  const show = Boolean(lastMotmMatchId && (places.length || sameMatch || (!motmLoading && !homeData)));
   result.hidden = !show;
   control.hidden = !show;
   if (!show) { lastMotmRenderKey = ''; return; }
@@ -788,21 +800,20 @@ function updateMotmCountdown() {
     row.title=medal[1]+': '+p.name;
     row.setAttribute('aria-label',row.title);
     const photo=document.createElement('img');photo.alt=p.name;
-    photo.src=GUEST_AVATAR_URL;
+    const cachedPhoto = memberPhotoFile(homeCachedPhotos[String(p.id).toLowerCase()] || '');
+    photo.src=cachedPhoto ? 'Leden/'+encodeURIComponent(cachedPhoto) : GUEST_AVATAR_URL;
     memberDirectoryPromise.then(directory=>{
       const file=directory?.get(String(p.id).toLowerCase())?.file;
-      if(file)photo.src='Leden/'+encodeURIComponent(file);
+      if(file && !photo.src.endsWith('/Leden/'+encodeURIComponent(file)))photo.src='Leden/'+encodeURIComponent(file);
     });
     photo.addEventListener('error',()=>{if(!photo.src.endsWith(GUEST_AVATAR_URL))photo.src=GUEST_AVATAR_URL;});
-    const medalBadge=document.createElement('span');medalBadge.className='home-motm-medal';
-    medalBadge.append(motmIcon(...medal));
-    row.append(photo,medalBadge);grid.append(row);
+    row.append(photo);grid.append(row);
   }
   result.append(grid);
 }
 function useMotmResults(data) {
   motmLoading = false;
-  if (data) { latestMotmData = data; motmVoting = data.voting || null; }
+  if (data) { latestMotmData = data; motmVoting = data.voting || null; if (!homeInitialPending) homeStartupCache = null; }
   updateMotmCountdown();
   return data;
 }
@@ -1509,10 +1520,12 @@ async function connectCalendar() {
   const reports = new Map();
   const statsIds = new Set();
   let fixtures = backupFixtures;
-  let last, next;
+  let last, next, homeReady = false, calendarLoaded = false, reportsReady = false, statsReady = false;
+  const cached = readHomeCache();
   const setHomeDetails = (prefix, fixture) => {
     const link = document.getElementById(prefix + '-report');
-    const label = fixture ? fixtureDetailsLabel(reports.has(fixture.id), statsIds.has(fixture.id)) : '';
+    const cachedFixture = cached?.[prefix];
+    const label = fixture ? ((!reportsReady || !statsReady) && cachedFixture?.id === fixture.id ? cached?.labels?.[prefix] || fixtureDetailsLabel(reports.has(fixture.id), statsIds.has(fixture.id)) : fixtureDetailsLabel(reports.has(fixture.id), statsIds.has(fixture.id))) : '';
     link.hidden = !label;
     link.textContent = label;
     if (label) link.href = '#kalender/verslag/' + encodeURIComponent(fixture.id);
@@ -1520,12 +1533,22 @@ async function connectCalendar() {
   };
   const render = () => {
     renderCalendar(fixtures, reports, statsIds);
-    setHomeDetails('last', last);
-    setHomeDetails('next', next);
+    if (homeReady) { setHomeDetails('last', last); setHomeDetails('next', next); }
     openLinkedReport();
   };
-  renderMatchCard('last', backupFixtures[0], '');
-  renderMatchCard('next', backupFixtures[1], '');
+  if (cached) {
+    homeStartupCache = cached;
+    homeCachedPhotos = cached.photos || {};
+    last = cached.last; next = cached.next;
+    renderMatchCard('last', last, 'Nog geen uitslag');
+    renderMatchCard('next', next, 'Geen volgende wedstrijd ingepland');
+    setHomeDetails('last', last); setHomeDetails('next', next);
+    revealHomeMatches();
+  } else {
+    last = backupFixtures[0]; next = backupFixtures[1];
+    renderMatchCard('last', last, '');
+    renderMatchCard('next', next, '');
+  }
   render();
 
   const matches = seasonFixturesPromise.then(rows => {
@@ -1536,8 +1559,7 @@ async function connectCalendar() {
     }).format(new Date());
     last = fixtures.filter(fixture => fixture.score && fixture.key <= today).pop();
     next = fixtures.find(fixture => !fixture.score && fixture.key >= today);
-    renderMatchCard('last', last, 'Nog geen uitslag');
-    renderMatchCard('next', next, 'Geen volgende wedstrijd ingepland');
+    calendarLoaded = true;
     render();
   }).catch(() => {
     status.textContent = 'De actuele kalender is tijdelijk niet bereikbaar.';
@@ -1548,29 +1570,46 @@ async function connectCalendar() {
       for (const [id, title = '', body = ''] of rows) {
         if (id?.trim() && body.trim()) reports.set(id.trim(), {title: title.trim(), body: body.trim()});
       }
-      render();
     }).catch(() => {
       document.getElementById('reports-status').textContent = 'De online wedstrijdverslagen zijn tijdelijk niet bereikbaar.';
-    });
+    }).finally(() => { reportsReady = true; render(); });
   const stats = matchEntriesPromise.then(entries => {
     for (const entry of entries || []) {
       if (entry.played || entry.goals || entry.assists || entry.supporters) statsIds.add(entry.matchId);
     }
+    statsReady = true;
     render();
   });
-  await Promise.allSettled([matches, matchReports, stats, motmResultsPromise, memberDirectoryPromise]);
-  updateMotmCountdown();
-  // De foto's mogen kort meezitten in de eerste render, maar blokkeren de site nooit langdurig.
-  const images = [...document.querySelectorAll('#home-motm-result:not([hidden]) img')];
-  let imageTimer;
-  try {
-    if (images.length) await Promise.race([
-      Promise.allSettled(images.map(img => typeof img.decode === 'function' ? img.decode() : Promise.resolve())),
-      new Promise(resolve => { imageTimer = setTimeout(resolve, 1500); })
-    ]);
-  } finally {
-    clearTimeout(imageTimer);
-  }
+  // Alleen de kalender en de MOTM-status zijn nodig om de definitieve indeling te bepalen.
+  await Promise.allSettled([matches, motmResultsPromise]);
+  homeInitialPending = false;
+  if (latestMotmData || !cached || cached.last?.id !== last?.id) homeStartupCache = null;
+  homeReady = true;
+  renderMatchCard('last', last, 'Nog geen uitslag');
+  renderMatchCard('next', next, 'Geen volgende wedstrijd ingepland');
+  setHomeDetails('last', last); setHomeDetails('next', next);
+  revealHomeMatches();
+  const saveSnapshot = (directory) => {
+    if (!calendarLoaded || !latestMotmData) return;
+    const podium = latestMotmData.matches?.[last?.id]?.podium || [];
+    const photos = {};
+    for (const player of podium) {
+      const id = String(player.id).toLowerCase();
+      const file = directory?.get(id)?.file || homeCachedPhotos[id];
+      if (memberPhotoFile(file || '')) photos[id] = file;
+    }
+    const labels = Object.fromEntries(['last','next'].map(prefix => [prefix, document.getElementById(prefix+'-report').textContent]));
+    const vote = latestMotmData.voting;
+    const voting = vote ? {id:vote.id, open:vote.open, end:vote.end, forcedOpen:vote.forcedOpen} : null;
+    try {
+      localStorage.setItem(HOME_CACHE_KEY, JSON.stringify({
+        savedAt: Date.now(), last, next, labels, photos,
+        motm: {voting, matches: last?.id ? {[last.id]:{podium}} : {}}
+      }));
+    } catch { /* Niet alle browsers staan lokale opslag toe. */ }
+  };
+  saveSnapshot(null);
+  Promise.allSettled([matchReports, stats, memberDirectoryPromise]).then(results => saveSnapshot(results[2].status === 'fulfilled' ? results[2].value : null));
 }
 function revealHomeMatches() {
   const block = document.querySelector('.matches');
