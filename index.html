@@ -335,7 +335,7 @@ h1{font:700 italic clamp(28px,5vw,55px)/1.07 Georgia,serif;margin:0 0 16px}
 .motm-image{display:block;width:100%;height:100%;object-fit:contain}
 .motm-badge:hover{transform:translateY(-1px);border-color:#ffe3a2;box-shadow:0 0 14px #bd8e3155}.motm-badge:focus-visible{outline:2px solid #ffda83;outline-offset:3px}
 
-.matches{grid-template-columns:repeat(2,minmax(0,1fr));align-items:stretch}
+.matches{--match-gap:13px;--match-card-width:calc((100% - var(--match-gap) - var(--match-gap))/3);gap:var(--match-gap);grid-template-columns:repeat(2,var(--match-card-width));justify-content:center;align-items:stretch}
 .matches:has(>.motm-control:not([hidden])){grid-template-columns:repeat(3,minmax(0,1fr))}
 .matches>.motm-control{display:flex;flex-direction:column;justify-content:center;align-items:center;gap:7px;min-width:0;padding:4px 0}
 /* Symmetrische buitenkolommen houden het wedstrijdgedeelte exact boven het midden van de fotocarrousel. */
@@ -343,7 +343,7 @@ h1{font:700 italic clamp(28px,5vw,55px)/1.07 Georgia,serif;margin:0 0 16px}
 @media(min-width:761px) and (max-width:1020px){.header{grid-template-columns:1fr auto;grid-template-areas:"brand draft" "matches matches"}}
 /* Tijdens de stemming blijft het midden tussen de twee wedstrijdkaders op de centrale as. De lege linkerrail compenseert de stemknop rechts. */
 @media(min-width:761px){
-  .matches:has(>.motm-control.is-voting:not([hidden])){grid-template-columns:104px repeat(2,minmax(0,320px)) 104px;justify-content:center}
+  .matches:has(>.motm-control.is-voting:not([hidden])){grid-template-columns:minmax(0,1fr) repeat(2,var(--match-card-width)) minmax(0,1fr);justify-content:center}
   .matches:has(>.motm-control.is-voting:not([hidden]))>.match.next{grid-column:2;grid-row:1}
   .matches:has(>.motm-control.is-voting:not([hidden]))>.match.match-last{grid-column:3;grid-row:1}
   .matches:has(>.motm-control.is-voting:not([hidden]))>.motm-control{grid-column:4;grid-row:1}
