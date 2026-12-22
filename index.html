@@ -88,6 +88,7 @@ h1{font:700 italic clamp(28px,5vw,55px)/1.07 Georgia,serif;margin:0 0 16px}
 .games{width:100%;border-collapse:collapse;text-align:left}
 .games th,.games td{padding:9px 5px;border-bottom:1px solid #ffffff2b}
 .games td{vertical-align:top}
+#kalender .calendar-mobile-score{display:none}
 .footer{margin:14px 0 0;text-align:center;color:#cfbaa4;font-size:.78rem}
 @media(min-width:761px){.header{grid-template-columns:minmax(125px,1fr) minmax(0,820px) minmax(125px,1fr)}}
 @media(max-width:760px){.header{grid-template-columns:1fr auto;grid-template-areas:"brand draft" "matches matches";align-items:center}.brand-logo{width:121px}}
@@ -142,6 +143,11 @@ h1{font:700 italic clamp(28px,5vw,55px)/1.07 Georgia,serif;margin:0 0 16px}
   .games td{padding:0;border:0;min-width:0;overflow-wrap:anywhere}
   .games td:first-child{grid-column:1/-1;color:#ffda83;font-size:.85rem}
   .games td:nth-child(3){font-weight:700;white-space:nowrap}
+  #kalender .calendar-fixture-row{grid-template-columns:minmax(0,1fr)}
+  #kalender .calendar-fixture-teams{display:grid;grid-template-columns:minmax(0,1fr) max-content;align-items:center;gap:4px 12px;line-height:1.35}
+  #kalender .calendar-fixture-teams .calendar-team-name{min-width:0;overflow-wrap:anywhere}
+  #kalender .calendar-fixture-teams .calendar-separator,#kalender .calendar-fixture-row .calendar-desktop-score{display:none}
+  #kalender .calendar-fixture-teams .calendar-mobile-score{display:block;text-align:right;min-width:1.5ch;font-size:1.15rem;font-weight:700;color:#fff;white-space:nowrap;font-variant-numeric:tabular-nums}
   .fixture-report summary{min-height:44px;align-content:center}
 }
 @media(max-width:620px) and (prefers-reduced-motion:no-preference){
@@ -1512,9 +1518,22 @@ function renderCalendar(fixtures, reports, statsIds) {
     const row = table.insertRow();
     row.setAttribute('role', 'row');
     row.insertCell().textContent = fixture.date + (fixture.key ? ' ' + fixture.key.slice(0, 4) : '');
+    row.classList.add('calendar-fixture-row');
     const match = row.insertCell();
-    match.textContent = fixture.home + ' – ' + fixture.away;
-    row.insertCell().textContent = fixture.score || '–';
+    const teams = document.createElement('span');
+    teams.className = 'calendar-fixture-teams';
+    const scores = fixture.score ? fixture.score.split(/\s*–\s*/) : [];
+    [fixture.home, fixture.away].forEach((team, index) => {
+      if (index) teams.append(makeFixtureStatsElement('span', 'calendar-separator', ' – '));
+      teams.append(makeFixtureStatsElement('span', 'calendar-team-name', team));
+      const score = makeFixtureStatsElement('strong', 'calendar-mobile-score', scores[index] ?? '–');
+      if (scores[index] === undefined) score.setAttribute('aria-label', 'Uitslag nog niet bekend');
+      teams.append(score);
+    });
+    match.append(teams);
+    const desktopScore = row.insertCell();
+    desktopScore.className = 'calendar-desktop-score';
+    desktopScore.textContent = fixture.score || '–';
     for (const cell of row.cells) cell.setAttribute('role', 'cell');
     const report = reports.get(fixture.id);
     const hasStats = statsIds.has(fixture.id);
