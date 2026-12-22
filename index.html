@@ -365,6 +365,25 @@ h1{font:700 italic clamp(28px,5vw,55px)/1.07 Georgia,serif;margin:0 0 16px}
 .home-motm-place{width:min(clamp(62px,5.5vw,86px),calc((100% - 12px)/3))}
 @media(max-width:850px) and (min-width:761px){.matches>.match{padding-inline:8px}.matches>.motm-control:not(.is-voting){padding-inline:8px}}
 @media(max-width:760px){.matches>.motm-control:not(.is-voting){padding:10px 8px 12px}.home-motm-place{width:min(25vw,88px)}}
+/* Subpagina's: clublogo links naast de inhoud, geen lege wedstrijdzone erboven. */
+@media(min-width:761px){
+  .shell.subpage-open{display:grid;grid-template-columns:clamp(96px,12vw,184px) minmax(0,1fr) 44px;grid-template-areas:"brand content draft" "navigation navigation navigation";align-items:start;column-gap:14px;row-gap:0}
+  .shell.subpage-open>.header{display:contents}
+  .shell.subpage-open>.header>.brand{align-self:start;max-width:100%}
+  .shell.subpage-open .brand-logo{width:100%;max-width:184px}
+  .shell.subpage-open>main{grid-area:content;min-width:0}
+  .shell.subpage-open>main>.subpage{margin:0 auto}
+  .shell.subpage-open>.nav{grid-area:navigation}
+}
+@media(min-width:1201px){
+  .shell.subpage-open{grid-template-columns:clamp(125px,14vw,184px) minmax(0,1fr) clamp(125px,14vw,184px)}
+}
+@media(max-width:760px){
+  .shell.subpage-open>.header{grid-template-areas:"brand draft";margin-bottom:4px}
+  .shell.subpage-open .brand-logo{width:76px}
+  .shell.subpage-open>main>.subpage{margin-top:0}
+  .shell.subpage-open .subpage .return{margin-bottom:6px}
+}
 </style>
 </head>
 <body>
@@ -1649,6 +1668,7 @@ function showPage() {
   const target = pages.find(page => page.id === id) || pages[0];
   for (const page of pages) page.hidden = page !== target;
   document.querySelector('.matches').hidden = target.id !== 'home';
+  document.querySelector('.shell').classList.toggle('subpage-open', target.id !== 'home');
   for (const link of document.querySelectorAll('.nav a')) {
     if (link.getAttribute('href') === '#' + target.id) link.setAttribute('aria-current','page');
     else link.removeAttribute('aria-current');
