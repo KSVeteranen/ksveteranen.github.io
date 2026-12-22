@@ -26,7 +26,7 @@ main{min-width:0}
 .matches{grid-area:matches;width:100%;margin:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px}
 .match,.panel{background:#1b1216ed;border:1px solid #ffffff25;border-radius:14px}
 .match{padding:10px 15px 13px;text-align:center;border-top:3px solid #a82b2d;display:flex;flex-direction:column;justify-content:center}
-.match.next{border-top-color:#bd8e31}
+.match.next{border-top-color:#a82b2d}.match.match-last{border-top-color:#bd8e31}
 .match-heading{display:flex;flex-wrap:wrap;justify-content:center;align-items:baseline;gap:3px 12px;margin-bottom:8px}
 .match h2{margin:0;font-size:clamp(.84rem,1.6vw,1rem)}
 .match time{white-space:nowrap;color:#ffda83;font-size:.81rem;font-weight:700}
@@ -342,8 +342,9 @@ h1{font:700 italic clamp(28px,5vw,55px)/1.07 Georgia,serif;margin:0 0 16px}
 @media(min-width:761px){.matches{min-height:148px}}
 @media(max-width:760px){.matches[data-loading]{min-height:330px}}
 /* Symmetrische buitenkolommen houden het wedstrijdgedeelte exact boven het midden van de fotocarrousel. */
-@media(min-width:1021px){.header{grid-template-columns:clamp(125px,14vw,184px) minmax(0,1fr) clamp(125px,14vw,184px)}.matches{width:min(100%,1080px);justify-self:center}}
-@media(min-width:761px) and (max-width:1020px){.header{grid-template-columns:1fr auto;grid-template-areas:"brand draft" "matches matches"}}
+@media(min-width:1201px){.header{grid-template-columns:clamp(125px,14vw,184px) minmax(0,1fr) clamp(125px,14vw,184px)}}
+@media(min-width:761px) and (max-width:1200px){.header{grid-template-columns:1fr auto;grid-template-areas:"brand draft" "matches matches"}}
+@media(min-width:761px){.matches{width:min(100%,1000px);justify-self:center}}
 /* Tijdens de stemming blijft het midden tussen de twee wedstrijdkaders op de centrale as. De lege linkerrail compenseert de stemknop rechts. */
 @media(min-width:761px){
   .matches:has(>.motm-control.is-voting:not([hidden])){grid-template-columns:minmax(0,1fr) repeat(2,var(--match-card-width)) minmax(0,1fr);justify-content:center}
@@ -352,6 +353,17 @@ h1{font:700 italic clamp(28px,5vw,55px)/1.07 Georgia,serif;margin:0 0 16px}
   .matches:has(>.motm-control.is-voting:not([hidden]))>.motm-control{grid-column:4;grid-row:1}
 }
 @media(max-width:760px){.matches,.matches:has(>.motm-control:not([hidden])){grid-template-columns:minmax(0,1fr);gap:8px}.matches>.motm-control{padding:9px 0 4px}.home-motm-place{width:min(25vw,88px)}.match.match-last,.match.next{gap:5px 8px}.match.match-last .match-heading,.match.next .match-heading{gap:2px 6px}}
+/* Drie gelijkwaardige kaders; enkel de stemknop blijft los naast de laatste wedstrijd. */
+.matches>.motm-control:not(.is-voting){background:#1b1216ed;border:1px solid #ffffff25;border-top:3px solid #a82b2d;border-radius:14px;padding:10px 12px 13px;justify-content:flex-start;gap:7px}
+.matches>.match,.matches>.motm-control:not(.is-voting){container-type:inline-size;min-width:0}
+.matches .match-heading{flex-wrap:nowrap;white-space:nowrap;gap:5px;min-width:0}
+.matches .match-heading h2{font-size:clamp(.66rem,4.9cqi,1rem);white-space:nowrap}
+.matches .match-heading time{font-size:clamp(.58rem,4.1cqi,.81rem);white-space:nowrap}
+.matches .home-motm-title{width:100%;font-size:clamp(.68rem,4.8cqi,1rem);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.35}
+.home-motm-places{flex-wrap:nowrap}
+.home-motm-place{width:min(clamp(62px,5.5vw,86px),calc((100% - 12px)/3))}
+@media(max-width:850px) and (min-width:761px){.matches>.match{padding-inline:8px}.matches>.motm-control:not(.is-voting){padding-inline:8px}}
+@media(max-width:760px){.matches>.motm-control:not(.is-voting){padding:10px 8px 12px}.home-motm-place{width:min(25vw,88px)}}
 </style>
 </head>
 <body>
@@ -1102,7 +1114,9 @@ function renderMatchCard(prefix, fixture, emptyText) {
     lastMotmMatchId = fixture?.id || '';
     const isClub = team => /\bkrom\b.*\bstijf\b/i.test(team || '');
     const opponent = fixture ? (isClub(fixture.away) ? fixture.home : fixture.away) : '';
-    document.getElementById('home-motm-title').textContent = 'Man of the Match' + (opponent ? ' vs ' + opponent : '');
+    const motmTitle = document.getElementById('home-motm-title');
+    motmTitle.textContent = 'Man of the Match' + (opponent ? ' vs ' + opponent : '');
+    motmTitle.title = motmTitle.textContent;
     updateMotmCountdown();
   }
   teams.replaceChildren();
