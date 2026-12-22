@@ -22,7 +22,7 @@
 <body>
   <div class="layout">
     <header>
-      <strong>Wedstrijdbeheer · iframe-test</strong>
+      <strong>Iframe-test · fictieve data</strong>
       <a href="https://script.google.com/macros/s/AKfycbwF2cRt-K4bUN5deWRJcoBKD5mIs7wJ_YugjZNBSe4FTpXWfqx438b-wfPraVKLdGZP/exec" target="_top">Open originele app</a>
     </header>
     <main id="app">
@@ -33,8 +33,26 @@
     // The test wrapper itself must not be embedded in a third-party page.
     if (window.self === window.top) {
       const frame = document.createElement('iframe');
-      frame.title = 'KS Veteranen – Wedstrijdbeheer';
-      frame.src = "https://script.google.com/macros/s/AKfycbwF2cRt-K4bUN5deWRJcoBKD5mIs7wJ_YugjZNBSe4FTpXWfqx438b-wfPraVKLdGZP/exec";
+      frame.title = 'KS Veteranen – Wedstrijdbeheer TEST';
+      frame.src = "https://script.google.com/macros/s/AKfycbxBAx7m_bNrqYNEnkJ9y_hoXupM0zJ6YLXVx5wjbc63e7KfgK_0CEzPnipJwOTlGa-k2Q/exec";
+      // Only acknowledge the Google-hosted document nested inside this specific test iframe.
+      // No personal or match data is included in this handshake.
+      window.addEventListener('message', (event) => {
+        if (!/^https:\/\/(?:[a-z0-9-]+-)?script\.googleusercontent\.com$/.test(event.origin)) return;
+        const data = event.data;
+        if (!data || data.type !== 'KS_TEST_PROBE' ||
+            typeof data.nonce !== 'string' || !/^\d{1,10}(?:-\d{1,10}){3}$/.test(data.nonce)) return;
+        let source = event.source, inFrame = false;
+        try {
+          for (let i=0; source && i<8; i++) {
+            if (source===frame.contentWindow) { inFrame=true; break; }
+            if (source===window.top || source.parent===source) break;
+            source=source.parent;
+          }
+        } catch { return; }
+        if (!inFrame) return;
+        event.source.postMessage({type:'KS_TEST_ACK', nonce:data.nonce}, event.origin);
+      });
       document.getElementById('app').appendChild(frame);
     } else {
       document.getElementById('app').textContent = 'Open deze testpagina rechtstreeks in je browser.';
