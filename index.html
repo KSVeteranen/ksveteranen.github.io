@@ -316,35 +316,29 @@ h1{font:700 italic clamp(28px,5vw,55px)/1.07 Georgia,serif;margin:0 0 16px}
   .season-table[data-group="players"]{min-width:465px}
 }
 
-/* Compacte MOTM-stemknop bij de laatste wedstrijd. */
-.match.match-last{display:grid;grid-template-columns:minmax(0,1fr) clamp(62px,5.8vw,78px);grid-template-rows:auto 1fr auto;align-items:center;gap:4px 10px}
-.match.match-last>.match-heading{grid-column:1/-1}
-.match.match-last>.match-heading{grid-row:1;margin-bottom:0}
-.match.match-last>.teams{grid-row:2;grid-column:1;margin:0}
-.match.match-last>.motm-control{display:contents}
-.match.match-last .motm-badge{grid-row:2;grid-column:2;align-self:center}
-.match.match-last .motm-countdown{grid-row:3;grid-column:2;align-self:baseline}
-.motm-control{display:flex;flex-direction:column;align-items:center;gap:3px;min-width:0;width:100%}
+/* Wedstrijdkaders: titel/ploegen links, MOTM rechts. */
+.match.match-last,.match.next{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto;align-items:start;gap:7px 12px;text-align:left;justify-content:stretch}
+.match.match-last{grid-template-columns:minmax(0,1fr) clamp(92px,8.5vw,112px)}
+.match.match-last.motm-empty{grid-template-columns:minmax(0,1fr)}
+.match.match-last>.match-heading,.match.next>.match-heading{grid-column:1;grid-row:1;justify-content:flex-start;align-items:baseline;margin:0;gap:3px 8px}
+.match.match-last>.teams,.match.next>.teams{grid-row:2;grid-column:1;align-self:start;margin:0;gap:6px 10px}
+.match.match-last>.match-details-link,.match.next>.match-details-link{grid-row:3;grid-column:1;align-self:end;margin:0;padding-top:7px;border-top:1px solid #bd8e3140;text-align:left}
+.match.next:has(>.match-details-link[hidden])::after,.match.match-last:has(>.match-details-link[hidden])::after{grid-column:1;grid-row:3;margin:0}
+.match.match-last>.motm-control{grid-column:2;grid-row:1/4;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:4px;min-width:0;width:100%;align-self:center}
+.motm-control[hidden],.motm-countdown[hidden]{display:none}
 .motm-countdown{display:block;width:100%;text-align:center;color:#ffda83;font-size:clamp(.65rem,1.1vw,.77rem);font-weight:700;white-space:nowrap;line-height:1.2;font-variant-numeric:tabular-nums}
-.motm-countdown[hidden]{display:none}
-.match.match-last.motm-not-open{grid-template-columns:minmax(0,1fr);grid-template-rows:auto 1fr auto auto}
-.match.match-last.motm-not-open>.teams{grid-column:1/-1}
-.match.match-last.motm-not-open>.match-details-link{grid-row:4;grid-column:1/-1}
-.match.match-last.motm-not-open:has(>.match-details-link[hidden])::after{grid-row:4;grid-column:1/-1}
-.home-motm-result{grid-column:1/-1;grid-row:3;min-width:0;border-top:1px solid #bd8e3140;padding:7px 0 3px;text-align:left}
+.home-motm-result{width:100%;min-width:0;text-align:center}
 .home-motm-title{display:block;color:#ffda83;font-size:.81rem;font-weight:750;margin:0 0 5px}
-.home-motm-places{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
-.home-motm-place{display:flex;align-items:center;gap:4px;min-width:0;font-size:clamp(.65rem,1.15vw,.79rem);line-height:1.2;font-weight:650;overflow-wrap:anywhere}
-.home-motm-place .motm-color-icon{width:1.55rem;height:1.4rem}
-.home-motm-note{font-size:.77rem;color:#e3cbad;margin:0}
-@media(max-width:380px){.home-motm-place{gap:3px}.home-motm-place .motm-color-icon{width:1.2rem;height:1.1rem}}
-.match.match-last>.match-details-link{grid-row:3;grid-column:1;margin:0;text-align:left;align-self:baseline}
-.match.match-last:has(>.match-details-link[hidden])::after{grid-column:1;margin-top:0}
-.match.next>.match-details-link,.match.next:has(>.match-details-link[hidden])::after{margin-top:0}
-.motm-badge{display:block;align-self:start;justify-self:end;width:100%;position:relative;overflow:hidden;aspect-ratio:1/1;box-sizing:border-box;border:1px solid #bd8e31;border-radius:9px;padding:0;background:#211419;text-decoration:none;box-shadow:0 3px 10px #0005;transition:box-shadow .18s,transform .18s,border-color .18s}
+.home-motm-places{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;justify-items:center;align-items:center}
+.home-motm-place{display:block;position:relative;width:min(100%,48px);aspect-ratio:1;min-width:0;border:1px solid #bd8e3160;border-radius:7px;background:#160f12;overflow:visible}
+.home-motm-place.motm-first{grid-column:1/-1}
+.home-motm-place img{width:100%;height:100%;display:block;object-fit:cover;object-position:center top;border-radius:6px}
+.home-motm-place .motm-color-icon{position:absolute;bottom:-1px;left:-1px;width:47%;height:47%;min-width:14px;min-height:14px;filter:drop-shadow(0 1px 2px #000) drop-shadow(0 0 2px #000);z-index:1}
+.home-motm-note{font-size:.69rem;color:#e3cbad;margin:0;line-height:1.3}
+.motm-badge{display:block;width:min(100%,78px);position:relative;overflow:hidden;aspect-ratio:1/1;box-sizing:border-box;border:1px solid #bd8e31;border-radius:9px;padding:0;background:#211419;text-decoration:none;box-shadow:0 3px 10px #0005;transition:box-shadow .18s,transform .18s,border-color .18s}
 .motm-image{display:block;width:100%;height:100%;object-fit:contain}
 .motm-badge:hover{transform:translateY(-1px);border-color:#ffe3a2;box-shadow:0 0 14px #bd8e3155}.motm-badge:focus-visible{outline:2px solid #ffda83;outline-offset:3px}
-@media(max-width:620px){.match.match-last{grid-template-columns:minmax(0,1fr) 68px;gap:4px 8px;padding-right:8px}}
+@media(max-width:620px){.match.match-last{grid-template-columns:minmax(0,1fr) 92px;gap:5px 8px;padding-right:8px}.match.match-last.motm-empty{grid-template-columns:minmax(0,1fr)}.match.match-last .match-heading,.match.next .match-heading{gap:2px 6px}.home-motm-place{width:min(100%,44px)}}
 </style>
 </head>
 <body>
@@ -740,7 +734,10 @@ function updateMotmCountdown() {
   const open = sameMatch && voting.open && (remaining > 0 || voting.forcedOpen);
   badge.hidden = !open;
   element.hidden = !open;
-  result.closest('.match-last').classList.toggle('motm-not-open',!open);
+  const control = result.closest('.motm-control');
+  const matchCard = result.closest('.match-last');
+  control.hidden = false;
+  matchCard.classList.remove('motm-empty');
   if (open) {
     element.textContent = remaining <= 0 ? 'Open' : remaining >= 3600000
       ? 'Nog ' + Math.floor(remaining / 3600000) + 'u'
@@ -753,15 +750,17 @@ function updateMotmCountdown() {
   const places = Array.isArray(podium) ? podium.filter(p=>p.rank>=1&&p.rank<=3&&p.name).sort((a,b)=>a.rank-b.rank) : [];
   const show = Boolean(lastMotmMatchId && (places.length || sameMatch || (!motmLoading && !latestMotmData)));
   result.hidden = !show;
+  control.hidden = !show;
+  matchCard.classList.toggle('motm-empty',!show);
   if (!show) { lastMotmRenderKey = ''; return; }
   const message = sameMatch ? 'Stemming gesloten – uitslag nog niet beschikbaar.' : 'MOTM-uitslag tijdelijk niet beschikbaar.';
-  const key = JSON.stringify([lastMotmMatchId,places.map(p=>[p.rank,p.name]),message]);
+  const key = JSON.stringify([lastMotmMatchId,places.map(p=>[p.rank,p.id,p.name]),message]);
   if (key === lastMotmRenderKey) return;
   lastMotmRenderKey = key;
   result.replaceChildren();
   const heading = document.createElement('strong');
   heading.className = 'home-motm-title';
-  heading.textContent = 'Man of the Match';
+  heading.textContent = 'MOTM';
   result.append(heading);
   if (!places.length) {
     const note = document.createElement('p'); note.className='home-motm-note'; note.textContent=message;
@@ -770,10 +769,18 @@ function updateMotmCountdown() {
   const grid = document.createElement('div'); grid.className = 'home-motm-places';
   for (const p of places) {
     const medal=motmMedals[p.rank-1]; if (!medal) continue;
-    const row=document.createElement('div');row.className='home-motm-place';
-    const name=document.createElement('span');name.textContent=p.name;
-    row.append(motmIcon(...medal),name);row.title=medal[1]+': '+p.name;
-    row.setAttribute('aria-label',row.title);grid.append(row);
+    const row=document.createElement('div');
+    row.className='home-motm-place'+(p.rank===1 && places.filter(x=>x.rank===1).length===1?' motm-first':'');
+    row.title=medal[1]+': '+p.name;
+    row.setAttribute('aria-label',row.title);
+    const photo=document.createElement('img');photo.alt=p.name;
+    photo.src=GUEST_AVATAR_URL;
+    memberDirectoryPromise.then(directory=>{
+      const file=directory?.get(String(p.id).toLowerCase())?.file;
+      if(file)photo.src='Leden/'+encodeURIComponent(file);
+    });
+    photo.addEventListener('error',()=>{if(!photo.src.endsWith(GUEST_AVATAR_URL))photo.src=GUEST_AVATAR_URL;});
+    row.append(photo,motmIcon(...medal));grid.append(row);
   }
   result.append(grid);
 }
