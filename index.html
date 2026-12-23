@@ -1069,7 +1069,7 @@ function renderMembers(profiles, totals) {
       item.append(memberStatIcon(key), number);
       stats.append(item);
     }
-    face.append(decorateFestivePortrait(photo, index, photoFile), label);
+    face.append(photo, label);
     if (player) {
       const medals=motmCounter(null);face.append(medals);
       motmResultsPromise.then(data=>medals.replaceWith(motmCounter(motmCounts(data,id))));
