@@ -390,6 +390,10 @@ h1{font:700 italic clamp(28px,5vw,55px)/1.07 Georgia,serif;margin:0 0 16px}
   .shell.subpage-open>main>.subpage{margin-top:0}
   .shell.subpage-open .subpage .return{margin-bottom:6px}
 }
+
+/* Tijdelijke feestdagenlaag; originele foto's en afmetingen blijven behouden. */
+.festive-portrait{display:block;position:relative;overflow:hidden;aspect-ratio:1}
+.festive-accessory{position:absolute;display:block;background-image:url("./Leden/feestdagen-2026.svg");background-repeat:no-repeat;pointer-events:none;z-index:1}
 </style>
 </head>
 <body>
@@ -1012,6 +1016,29 @@ function memberStatIcon(key) {
   return img;
 }
 
+
+// Kerst en nieuwjaar 2026–2027; einde 7 januari om 00:00 Belgische tijd.
+const festivePortraitStart = Date.parse('2026-12-23T00:00:00+01:00');
+const festivePortraitEnd = Date.parse('2027-01-07T00:00:00+01:00');
+const festiveAccessories = [[0,96,325,300,0.58,0.7,52,50,17],[325,97,310,277,0.5,0.86,49,50,19],[628,84,310,305,0.5,0.48,51,50,9],[938,98,316,300,0.48,0.7,52,50,17],[5,435,301,357,0.48,0.85,31,62,18],[309,509,319,217,0.5,0.9,45,50,16],[627,546,311,175,0.5,0.53,38,50,32],[937,501,317,230,0.5,0.72,39,50,32],[0,866,315,275,0.5,0.77,38,50,32],[315,870,315,271,0.5,0.78,38,50,32],[635,823,303,346,0.5,0.51,49,50,9],[941,818,313,365,0.5,0.88,31,61,18]];
+function decorateFestivePortrait(photo, index, file, now = Date.now()) {
+  if(now < festivePortraitStart || now >= festivePortraitEnd || /gastspeler|placeholder|ontbrekend|no.?photo|default|onbekend/i.test(file || '')) return photo;
+  // Alle 12 accessoires afwisselen; elke volgende reeks krijgt een nieuwe kleine variatie.
+  const type = (index * 5 + 2) % festiveAccessories.length;
+  const variant = Math.floor(index / festiveAccessories.length);
+  const [x,y,w,h,px,py,width,left,top] = festiveAccessories[type];
+  const wrapper = document.createElement('span'); wrapper.className = 'festive-portrait';
+  const overlay = document.createElement('span'); overlay.className = 'festive-accessory'; overlay.setAttribute('aria-hidden','true');
+  const glasses = [6,7,8,9].includes(type);
+  const angles = glasses ? [0,-2,2,0] : [0,-5,4,7];
+  const scales = [1,0.94,1.04,0.98];
+  const v=variant%4;
+  const mirror=!glasses && (variant%2===1) ? -1 : 1;
+  Object.assign(overlay.style,{width:(width*scales[v])+'%',aspectRatio:w+'/'+h,left:(left+(glasses?0:[0,-2,2,-1][v]))+'%',top:(top+[0,1,-1,0][v])+'%',backgroundSize:(1254/w*100)+'% '+(1254/h*100)+'%',backgroundPosition:(x/(1254-w)*100)+'% '+(y/(1254-h)*100)+'%',transformOrigin:(px*100)+'% '+(py*100)+'%',transform:'translate('+(-px*100)+'%,'+(-py*100)+'%) rotate('+angles[v]+'deg) scaleX('+mirror+')'});
+  photo.addEventListener('error',()=>overlay.remove(),{once:true});
+  wrapper.append(photo,overlay);return wrapper;
+}
+
 function renderMembers(profiles, totals) {
   const grid = document.getElementById('member-grid');
   grid.replaceChildren();
@@ -1042,7 +1069,7 @@ function renderMembers(profiles, totals) {
       item.append(memberStatIcon(key), number);
       stats.append(item);
     }
-    face.append(photo, label);
+    face.append(decorateFestivePortrait(photo, index, photoFile), label);
     if (player) {
       const medals=motmCounter(null);face.append(medals);
       motmResultsPromise.then(data=>medals.replaceWith(motmCounter(motmCounts(data,id))));
