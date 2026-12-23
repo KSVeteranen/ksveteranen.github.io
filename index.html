@@ -1082,7 +1082,8 @@ function renderMembers(profiles, totals) {
           renderFavoriteClubs(detail, value);
         } else {
           if (['geborenin','geboren','lidsinds'].includes(clubKey(title))) field.classList.add('member-info-inline');
-          detail.textContent = value;
+          const birthField = ['geborenin','geboren','geboortedatum','geboortejaar'].includes(clubKey(title));
+          detail.textContent = birthField ? (String(value).match(/\b(?:19|20)\d{2}\b/)?.[0] || '–') : value;
         }
         field.append(term, detail);
         info.append(field);
