@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="nl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>K&S Leden</title><meta name="theme-color" content="#201619"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="K&S Leden"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="manifest" href="manifest.webmanifest"><link rel="icon" type="image/png" sizes="192x192" href="icon-192.png"><link rel="apple-touch-icon" sizes="180x180" href="icon-180.png">
+<style>
+*{box-sizing:border-box}html{background:#201619;color:#fff4e0;font:16px/1.5 system-ui,sans-serif}body{min-height:100vh;min-height:100dvh;margin:0;display:grid;place-items:center;padding:24px;background:radial-gradient(ellipse at 50% 20%,#3c2629,#201619 65%)}main{width:min(100%,360px);text-align:center;padding:28px 20px}img{width:160px;height:160px;border-radius:22px;display:block;margin:0 auto 30px}a,button{display:block;width:100%;padding:15px 20px;border-radius:10px;font:inherit;font-weight:700;text-decoration:none;cursor:pointer}a{background:#f4d98e;color:#201619;border:1px solid #f4d98e}button{margin-top:12px;background:transparent;color:#f4d98e;border:1px solid #a68a55}button[hidden]{display:none}p{font-size:13px;color:#cdbeb7;margin:23px 0 0}
+</style></head>
+<body><main><img src="icon-512.png" alt="Krom &amp; Stijf — LEDEN" width="160" height="160"><a id="open" href="https://script.google.com/macros/s/AKfycbwF2cRt-K4bUN5deWRJcoBKD5mIs7wJ_YugjZNBSe4FTpXWfqx438b-wfPraVKLdGZP/exec?ledenapp=1">Open ledenapp</a><button type="button" id="install" hidden>Toevoegen aan startscherm</button><p id="help">Voeg deze pagina toe aan je startscherm via het menu van je browser.</p></main>
+<script>
+const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+const open=document.getElementById('open'), install=document.getElementById('install'), help=document.getElementById('help');
+if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js').catch(()=>{});
+if(standalone){help.hidden=true;location.replace(open.href);}
+let promptEvent;
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();promptEvent=e;install.hidden=false;});
+install.addEventListener('click',async()=>{if(!promptEvent)return;const p=promptEvent;promptEvent=null;install.hidden=true;await p.prompt();});
+window.addEventListener('appinstalled',()=>{install.hidden=true;help.hidden=true;});
+</script></body></html>

@@ -1,0 +1,25 @@
+{
+  "id": "/ledenapp/",
+  "name": "K&S Leden",
+  "short_name": "K&S Leden",
+  "start_url": "/ledenapp/",
+  "scope": "/ledenapp/",
+  "display": "standalone",
+  "background_color": "#201619",
+  "theme_color": "#201619",
+  "lang": "nl",
+  "icons": [
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}
