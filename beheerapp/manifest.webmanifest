@@ -21,5 +21,13 @@
       "type": "image/png",
       "purpose": "any"
     }
+  ],
+  "prefer_related_applications": false,
+  "related_applications": [
+    {
+      "platform": "webapp",
+      "url": "https://ksveteranen.github.io/beheerapp/manifest.webmanifest",
+      "id": "https://ksveteranen.github.io/beheerapp/"
+    }
   ]
 }
