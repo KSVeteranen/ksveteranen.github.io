@@ -4,14 +4,50 @@
 <style>
 *{box-sizing:border-box}html{background:#201619;color:#fff4e0;font:16px/1.5 system-ui,sans-serif}body{min-height:100vh;min-height:100dvh;margin:0;display:grid;place-items:center;padding:24px;background:radial-gradient(ellipse at 50% 20%,#3c2629,#201619 65%)}main{width:min(100%,360px);text-align:center;padding:28px 20px}img{width:160px;height:160px;border-radius:22px;display:block;margin:0 auto 30px}a,button{display:block;width:100%;padding:15px 20px;border-radius:10px;font:inherit;font-weight:700;text-decoration:none;cursor:pointer}a{background:#f4d98e;color:#201619;border:1px solid #f4d98e}button{margin-top:12px;background:transparent;color:#f4d98e;border:1px solid #a68a55}button[hidden]{display:none}p{font-size:13px;color:#cdbeb7;margin:23px 0 0}
 </style></head>
-<body><main><img src="icon-512.png" alt="Krom &amp; Stijf — LEDEN" width="160" height="160"><a id="open" href="https://script.google.com/macros/s/AKfycbwF2cRt-K4bUN5deWRJcoBKD5mIs7wJ_YugjZNBSe4FTpXWfqx438b-wfPraVKLdGZP/exec?ledenapp=1">Open ledenapp</a><button type="button" id="install" hidden>Toevoegen aan startscherm</button><p id="help">Voeg deze pagina toe aan je startscherm via het menu van je browser.</p></main>
+<body><main><img src="icon-512.png" alt="Krom &amp; Stijf — LEDEN" width="160" height="160"><a id="open" href="https://script.google.com/macros/s/AKfycbwF2cRt-K4bUN5deWRJcoBKD5mIs7wJ_YugjZNBSe4FTpXWfqx438b-wfPraVKLdGZP/exec?ledenapp=1">Open ledenapp</a><button type="button" id="install" hidden>Toevoegen aan startscherm</button><p id="help" hidden role="status"></p><button type="button" id="done" hidden>Snelkoppeling toegevoegd</button></main>
 <script>
-const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
-const open=document.getElementById('open'), install=document.getElementById('install'), help=document.getElementById('help');
+const installedKey='ks-shortcut-installed:ledenapp';
+const displayMode=matchMedia('(display-mode: standalone)');
+const standalone=displayMode.matches||navigator.standalone===true;
+const open=document.getElementById('open'), install=document.getElementById('install'), help=document.getElementById('help'), done=document.getElementById('done');
+const mobile=/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)||navigator.maxTouchPoints>1&&/Mac/i.test(navigator.platform||'');
+const ios=/iPhone|iPad|iPod/i.test(navigator.userAgent)||navigator.maxTouchPoints>1&&/Mac/i.test(navigator.platform||'');
+let remembered=false, relatedInstalled=false, installedThisSession=false, promptEvent=null, checking=typeof navigator.getInstalledRelatedApps==='function';
+try{remembered=localStorage.getItem(installedKey)==='yes';}catch(e){}
+function setRemembered(value){remembered=value;try{if(value)localStorage.setItem(installedKey,'yes');else localStorage.removeItem(installedKey);}catch(e){}}
+function isInstalled(){return standalone||displayMode.matches||relatedInstalled||installedThisSession||remembered;}
+function refresh(){
+  install.hidden=isInstalled()||(!promptEvent&&(!mobile||checking));
+  if(isInstalled()){help.hidden=true;done.hidden=true;}
+}
+function markInstalled(){installedThisSession=true;setRemembered(true);promptEvent=null;refresh();}
+window.addEventListener('beforeinstallprompt',e=>{
+  e.preventDefault();
+  if(standalone||relatedInstalled||installedThisSession)return;
+  // A fresh install prompt is stronger evidence than an old local marker.
+  setRemembered(false);promptEvent=e;refresh();
+});
+window.addEventListener('appinstalled',markInstalled);
+displayMode.addEventListener?.('change',e=>{if(e.matches)markInstalled();else refresh();});
+install.addEventListener('click',async()=>{
+  if(isInstalled())return;
+  if(promptEvent){
+    const p=promptEvent;promptEvent=null;install.disabled=true;
+    try{await p.prompt();const choice=await p.userChoice;if(choice.outcome==='accepted'){markInstalled();return;}}catch(e){}
+    finally{install.disabled=false;refresh();}
+  }
+  if(isInstalled())return;
+  help.textContent=ios?'Tik op de deelknop in Safari en kies Zet op beginscherm.':'Open het browsermenu (⋮) en kies App installeren of Toevoegen aan startscherm.';
+  help.hidden=false;done.hidden=false;
+});
+done.addEventListener('click',markInstalled);
 if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js').catch(()=>{});
-if(standalone){help.hidden=true;location.replace(open.href);}
-let promptEvent;
-window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();promptEvent=e;install.hidden=false;});
-install.addEventListener('click',async()=>{if(!promptEvent)return;const p=promptEvent;promptEvent=null;install.hidden=true;await p.prompt();});
-window.addEventListener('appinstalled',()=>{install.hidden=true;help.hidden=true;});
+if(standalone){markInstalled();location.replace(open.href);}
+else{
+  refresh();
+  if(checking)navigator.getInstalledRelatedApps().then(apps=>{
+    relatedInstalled=apps.some(a=>a.platform==='webapp');
+    if(relatedInstalled)markInstalled();
+  }).catch(()=>{}).finally(()=>{checking=false;refresh();});
+}
 </script></body></html>
