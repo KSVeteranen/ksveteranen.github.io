@@ -22,7 +22,17 @@
     const {value} = await response.json();
     if (!Number.isSafeInteger(value) || value < 0) return;
     if (counter) {
-      counter.textContent = new Intl.NumberFormat('nl-BE').format(value);
+      const digits = document.createElement('span');
+      digits.className = 'visit-digits';
+      digits.setAttribute('aria-hidden', 'true');
+      for (const digit of String(value).padStart(5, '0')) {
+        const cell = document.createElement('span');
+        cell.className = 'visit-digit';
+        cell.textContent = digit;
+        digits.append(cell);
+      }
+      counter.replaceChildren(digits);
+      counter.setAttribute('aria-label', 'Aantal bezoeken: ' + new Intl.NumberFormat('nl-BE').format(value));
       counter.hidden = false;
     }
   } catch {
